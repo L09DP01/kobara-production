@@ -223,6 +223,7 @@ test('API keeps Kobara and SMS confirmation on the internal checkout', () => {
       environment: 'live',
       paymentId: 'pay_unified',
       checkoutBaseUrl: 'https://pay.kobara.app/',
+      processor: 'sms_gateway',
     }),
     'https://pay.kobara.app/checkout/pay_unified'
   );

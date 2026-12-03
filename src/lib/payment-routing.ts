@@ -119,7 +119,7 @@ export function resolveApiCheckoutUrl(input: ApiCheckoutDestinationInput): strin
     return `${baseUrl}/checkout/${input.paymentId}`;
   }
 
-  if (input.processor === 'sms_gateway') {
+  if (input.requestedProvider === 'natcash' && input.processor === 'sms_gateway') {
     return `${baseUrl}/checkout/${input.paymentId}/natcash`;
   }
 
