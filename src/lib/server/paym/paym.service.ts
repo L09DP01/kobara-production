@@ -188,7 +188,7 @@ export const PaymService = {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error("Pay'm Create Payment Error:", response.status, errorData);
+        console.error('Payment provider creation failed', { method: params.paymentMethod, httpStatus: response.status });
         throw new Error(errorData.message || `Échec de l'initialisation du paiement Pay'm (${response.status})`);
       }
 
@@ -202,7 +202,7 @@ export const PaymService = {
     } catch (err: any) {
       clearTimeout(timeoutId);
       if (err.name === 'AbortError') {
-        throw new Error("Délai d'attente dépassé lors de l'appel à Pay'm.");
+        throw new DOMException('Payment provider request timed out', 'TimeoutError');
       }
       throw err;
     }

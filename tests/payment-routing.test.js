@@ -111,11 +111,22 @@ test("Pay'm routes MonCash USSD only with a phone", () => {
   );
 });
 
-test("Pay'm routes NatCash Web to Pay'm, never to SMS", () => {
+test("Pay'm routes NatCash Web to Pay'm by default", () => {
   const route = resolvePaymentRoute(paym, { wallet: 'natcash' });
   assert.equal(route.processor, 'paym');
   assert.equal(route.providerMethod, 'natcash');
   assert.equal(route.requiresSmsConfirmation, false);
+});
+
+test('Paym NatCash SMS override takes priority without changing MonCash or Bazik', () => {
+  const override = { ...paym, paym_natcash_web: false, paym_natcash_sms_override: true };
+  const route = resolvePaymentRoute(override, { wallet: 'natcash' });
+  assert.equal(route.processor, 'sms_gateway');
+  assert.equal(route.requiresSmsConfirmation, true);
+  assert.equal(route.requiresRedirect, false);
+  assert.equal(resolvePaymentRoute(override, { wallet: 'moncash' }).processor, 'paym');
+  assert.equal(resolvePaymentRoute({ ...paym, paym_natcash_sms_override: false }, { wallet: 'natcash' }).processor, 'paym');
+  assert.throws(() => resolvePaymentRoute({ ...bazik, sms_gateway_enabled: false, paym_natcash_sms_override: true }, { wallet: 'natcash' }), { code: 'SMS_GATEWAY_DISABLED' });
 });
 
 test('Paym input normalization accepts Haitian phones and safe references', () => {

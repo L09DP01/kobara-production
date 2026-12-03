@@ -10,6 +10,7 @@ import { requireAdmin } from "@/lib/auth/require-admin";
 const PaymentProviderUpdateSchema = z.object({
   active_provider: z.enum(["bazik", "paym"]).optional(),
   sms_gateway_enabled: z.boolean().optional(),
+  paym_natcash_sms_override: z.boolean().optional(),
   paym_moncash_web: z.boolean().optional(),
   paym_moncash_ussd: z.boolean().optional(),
   paym_natcash_web: z.boolean().optional(),

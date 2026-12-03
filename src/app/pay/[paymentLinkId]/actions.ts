@@ -6,6 +6,7 @@ import { getMerchantCurrentPlan } from "@/lib/server/plans";
 import { createPaymentGateway, getPaymentProviderConfig } from "@/lib/server/payments/gateway";
 import {
   createPaymReference,
+  getNatcashProcessor,
   normalizePaymAmount,
   withPaymentRoutingMetadata,
   sanitizePaymentRedirectUrl,
@@ -153,7 +154,7 @@ export async function processPayment(formData: FormData) {
 
   const paymentProviderConfig = await getPaymentProviderConfig();
   if (linkInfo.metadata?.source === 'shopify' && provider === 'natcash'
-    && paymentProviderConfig.active_provider === 'paym' && !Number.isInteger(Number(linkInfo.amount))) {
+    && getNatcashProcessor(paymentProviderConfig) === 'paym' && !Number.isInteger(Number(linkInfo.amount))) {
     return { error: 'NatCash exige un montant entier en HTG. Choisissez MonCash pour régler ce montant exact.', code: 'SHOPIFY_NATCASH_FRACTIONAL_AMOUNT' };
   }
 
@@ -190,7 +191,7 @@ export async function processPayment(formData: FormData) {
   // integer amount sent to Pay'm so later verification remains exact.
   if (
     provider === 'natcash' &&
-    paymentProviderConfig.active_provider === 'paym' &&
+    getNatcashProcessor(paymentProviderConfig) === 'paym' &&
     !Number.isInteger(grossAmount)
   ) {
     grossAmount = normalizePaymAmount(provider, grossAmount);
@@ -452,7 +453,7 @@ export async function processPayment(formData: FormData) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     const failedProcessor = isCrypto
       ? 'nowpayments'
-      : paymentProviderConfig.active_provider === 'paym'
+      : (provider === 'natcash' ? getNatcashProcessor(paymentProviderConfig) === 'paym' : paymentProviderConfig.active_provider === 'paym')
         ? 'paym'
         : provider === 'moncash'
           ? 'bazik'

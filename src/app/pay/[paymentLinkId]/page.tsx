@@ -6,6 +6,7 @@ import { getMerchantCurrentPlan } from "@/lib/server/plans";
 import PaymentFormClient from "@/components/payments/PaymentFormClient";
 import { ShieldCheck, Zap, HeadphonesIcon, Lock } from "lucide-react";
 import { getPaymentProviderConfig } from "@/lib/server/payments/gateway";
+import { getNatcashProcessor } from "@/lib/payment-routing";
 import { PayPalService } from "@/lib/server/payments/paypal";
 import { canCreatePayment } from "@/lib/server/access";
 import { isNowPaymentsConfigured } from "@/lib/server/payments/nowpayments";
@@ -350,7 +351,7 @@ export default async function PublicPaymentPage({
               allowCardPayment={allowCardPayment}
               allowCryptoPayment={!isShopifyLink && isNowPaymentsConfigured()}
               enabledPaymentMethods={{ ...paymentMethods.enabled, natcash: paymentMethods.enabled.natcash
-                && !(isShopifyLink && providerConfig.active_provider === 'paym' && !Number.isInteger(Number(link.amount))) }}
+                && !(isShopifyLink && getNatcashProcessor(providerConfig) === 'paym' && !Number.isInteger(Number(link.amount))) }}
             />
           </div>
         </div>

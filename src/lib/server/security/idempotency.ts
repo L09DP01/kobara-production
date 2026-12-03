@@ -55,7 +55,7 @@ export async function checkIdempotency(
       }
 
       if (existingRecord.status === 'pending') {
-        return { status: 'conflict', error: 'Request is already processing' };
+        return { status: 'conflict', error: 'Cette demande est déjà en cours de traitement. Attendez sa confirmation avant de réessayer.' };
       }
 
       if (existingRecord.status === 'failed') {
@@ -98,7 +98,7 @@ export async function checkIdempotency(
         if (existingRecord.request_hash !== requestHash) return { status: 'conflict', error: 'Idempotency key already used for a different request' };
         return { status: 'cached', response: existingRecord.response_json, statusCode: existingRecord.status_code || 200 };
       }
-      if (existingRecord.status === 'pending') return { status: 'conflict', error: 'Request is already processing' };
+      if (existingRecord.status === 'pending') return { status: 'conflict', error: 'Cette demande est déjà en cours de traitement. Attendez sa confirmation avant de réessayer.' };
       if (existingRecord.status === 'failed') return { status: 'conflict', error: 'Previous request failed. Please use a new idempotency key.' };
     }
     throw insertError;

@@ -10,6 +10,7 @@ import {
 } from "@/lib/server/payments/gateway";
 import {
   createPaymReference,
+  getNatcashProcessor,
   normalizePaymAmount,
   PaymentRoutingError,
   resolveApiCheckoutUrl,
@@ -197,7 +198,7 @@ export async function POST(request: NextRequest) {
     let paymentUrl = null;
     let gatewayResult: CreatePaymentGatewayResult | null = null;
     const paymentProviderConfig = await getPaymentProviderConfig();
-    const paymentAmount = provider === 'natcash' && paymentProviderConfig.active_provider === 'paym'
+    const paymentAmount = provider === 'natcash' && getNatcashProcessor(paymentProviderConfig) === 'paym'
       ? normalizePaymAmount('natcash', amount)
       : amount;
 

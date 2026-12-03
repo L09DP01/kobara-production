@@ -81,6 +81,7 @@ export default function AdminPaymentProviderPage() {
 
   const isPaym = config.active_provider === 'paym';
   const isBazik = config.active_provider === 'bazik';
+  const smsEnabled = isPaym ? config.paym_natcash_sms_override === true : config.sms_gateway_enabled;
 
   return (
     <div className="space-y-8 font-mono pb-12">
@@ -259,7 +260,7 @@ export default function AdminPaymentProviderPage() {
               {pendingProviderSwitch === 'paym' ? (
                 <>
                   <p>• Les nouveaux paiements MonCash et NatCash passeront par l&apos;API Pay&apos;m.</p>
-                  <p>• Le <strong>SMS Gateway NatCash</strong> sera automatiquement <strong>désactivé</strong>.</p>
+                  <p>• NatCash suivra le réglage de secours SMS configuré pour Pay&apos;m.</p>
                   <p>• Les retraits NatCash deviendront <strong>automatiques</strong>.</p>
                   <p>• Les paiements antérieurs créés sous Bazik pourront toujours être finalisés sans rupture.</p>
                 </>
@@ -310,36 +311,30 @@ export default function AdminPaymentProviderPage() {
 
           <div className="flex items-center gap-3">
             <span className={`text-xs px-3 py-1 rounded font-semibold ${
-              config.sms_gateway_enabled 
+              smsEnabled
                 ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/50' 
                 : 'bg-red-950/80 text-red-400 border border-red-800/50'
             }`}>
-              {config.sms_gateway_enabled ? '● ACTIF (ÉCOUTE SMS)' : '○ DÉSACTIVÉ'}
+              {smsEnabled ? '● ROUTAGE SMS ACTIF' : '○ ROUTAGE SMS INACTIF'}
             </span>
 
             <button
-              onClick={() => handleSave({ sms_gateway_enabled: !config.sms_gateway_enabled })}
-              disabled={saving || isPaym}
+              onClick={() => handleSave(isPaym ? { paym_natcash_sms_override: !smsEnabled } : { sms_gateway_enabled: !smsEnabled })}
+              disabled={saving}
+              aria-pressed={smsEnabled}
               className={`text-xs px-3 py-1.5 rounded transition-all border ${
-                isPaym
-                  ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed'
-                  :
-                config.sms_gateway_enabled 
+                smsEnabled
                   ? 'bg-red-950/40 text-red-400 border-red-900/40 hover:bg-red-900/60' 
                   : 'bg-emerald-950/40 text-emerald-400 border-emerald-900/40 hover:bg-emerald-900/60'
               }`}
             >
-              {isPaym
-                ? 'GÉRÉ PAR PAY\'M'
-                : config.sms_gateway_enabled
-                  ? 'FORCER DÉSACTIVATION'
-                  : 'FORCER ACTIVATION'}
+              {smsEnabled ? 'DÉSACTIVER' : 'ACTIVER'}
             </button>
           </div>
         </div>
 
         <p className="text-xs text-slate-500 leading-relaxed bg-slate-950 p-3 rounded border border-slate-850">
-          ℹ️ <strong>Règle d&apos;automatisation :</strong> Lorsque le provider actif est <strong>Pay&apos;m</strong>, le SMS Gateway est automatiquement désactivé car Pay&apos;m gère nativement NatCash via son API directe. Lorsque vous revenez à <strong>Bazik</strong>, le SMS Gateway se réactive automatiquement.
+          {isPaym ? (smsEnabled ? 'NatCash : SMS Gateway. MonCash : Pay’m.' : 'NatCash : routage Pay’m. MonCash : Pay’m.') : 'MonCash : Bazik. Le réglage SMS de Bazik est indépendant du secours Pay’m.'}
         </p>
       </div>
 

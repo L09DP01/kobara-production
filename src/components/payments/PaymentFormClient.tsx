@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { Lock, ChevronDown, AlertCircle, ShieldCheck, Coins } from "lucide-react";
 import { PaymentProviderConfig } from "@/types/payment-provider";
-import { normalizePaymAmount } from "@/lib/payment-routing";
+import { getNatcashProcessor, normalizePaymAmount } from "@/lib/payment-routing";
 import { PayPalExpandedCheckout, type PayPalCheckoutMethod } from "@/app/pay/checkout/[paymentId]/PayPalExpandedCheckout";
 import { PaymentBrandMarks } from "@/components/payments/PaymentBrandMarks";
 import type { MerchantPaymentMethodMap } from '@/lib/server/payments/merchant-payment-methods';
@@ -51,9 +51,8 @@ export default function PaymentFormClient({
   const moncashAvailable = enabledPaymentMethods.moncash && (providerConfig.active_provider === 'bazik'
     ? true
     : providerConfig.paym_moncash_web || providerConfig.paym_moncash_ussd);
-  const natcashAvailable = enabledPaymentMethods.natcash && (providerConfig.active_provider === 'bazik'
-    ? providerConfig.sms_gateway_enabled
-    : providerConfig.paym_natcash_web);
+  const natcashProcessor = getNatcashProcessor(providerConfig);
+  const natcashAvailable = enabledPaymentMethods.natcash && natcashProcessor !== null;
   const cardAvailable = allowCardPayment && enabledPaymentMethods.card;
   const paypalAvailable = allowCardPayment && enabledPaymentMethods.paypal;
 
@@ -78,7 +77,7 @@ export default function PaymentFormClient({
   const unroundedChargeAmount = feesPassedToCustomer
     ? linkBaseAmount / (1 - effectiveFeePercent)
     : linkBaseAmount;
-  const displayedChargeAmount = selectedMethod === 'natcash' && providerConfig.active_provider === 'paym'
+  const displayedChargeAmount = selectedMethod === 'natcash' && natcashProcessor === 'paym'
     ? normalizePaymAmount('natcash', unroundedChargeAmount)
     : Number(unroundedChargeAmount.toFixed(2));
 

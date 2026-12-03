@@ -1,6 +1,7 @@
 export interface PaymentProviderConfig {
   active_provider: 'bazik' | 'paym';
   sms_gateway_enabled: boolean;
+  paym_natcash_sms_override?: boolean;
   paym_moncash_web: boolean;
   paym_moncash_ussd: boolean;
   paym_natcash_web: boolean;
@@ -14,6 +15,7 @@ export interface PaymentProviderConfig {
 export const DEFAULT_PROVIDER_CONFIG: PaymentProviderConfig = {
   active_provider: 'bazik',
   sms_gateway_enabled: true,
+  paym_natcash_sms_override: false,
   paym_moncash_web: true,
   paym_moncash_ussd: true,
   paym_natcash_web: true,

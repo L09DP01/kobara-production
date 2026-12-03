@@ -12,6 +12,7 @@ import {
 import { SignJWT, jwtVerify } from 'jose';
 import { createAdminClient } from '@/utils/supabase/admin';
 import { getPaymentProviderConfig } from '@/lib/server/payments/gateway';
+import { getNatcashProcessor } from '@/lib/payment-routing';
 import { PayPalService } from '@/lib/server/payments/paypal';
 import { canCollectShopifyOrder, isMatchingShopifyPayment, shopifyOrderAmount, shopifyOrderId, shopifyCollectionAmount, shopifyExchangeRate, shopifyProductName } from '@/lib/shopify-policy';
 
@@ -775,9 +776,7 @@ export async function getShopifyEffectivePaymentMethods(merchant: {
   const moncash = config.active_provider === 'bazik'
     || config.paym_moncash_web
     || config.paym_moncash_ussd;
-  const natcash = config.active_provider === 'bazik'
-    ? config.sms_gateway_enabled
-    : config.paym_natcash_web;
+  const natcash = getNatcashProcessor(config) !== null;
   return [
     { id: 'moncash', label: 'MonCash', enabled: moncash, currency: 'HTG' },
     { id: 'natcash', label: 'NatCash', enabled: natcash, currency: 'HTG' },

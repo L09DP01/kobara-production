@@ -6,6 +6,7 @@ export type ProviderPaymentMethod = 'moncash' | 'moncash_ussd' | 'natcash';
 export interface PaymentRoutingConfig {
   active_provider: 'bazik' | 'paym';
   sms_gateway_enabled: boolean;
+  paym_natcash_sms_override?: boolean;
   paym_moncash_web: boolean;
   paym_moncash_ussd: boolean;
   paym_natcash_web: boolean;
@@ -142,6 +143,12 @@ export function normalizePaymentRoutingConfig<T extends PaymentRoutingConfig>(
   };
 }
 
+export function getNatcashProcessor(config: PaymentRoutingConfig): 'sms_gateway' | 'paym' | null {
+  if (config.active_provider === 'bazik') return config.sms_gateway_enabled ? 'sms_gateway' : null;
+  if (config.paym_natcash_sms_override === true) return 'sms_gateway';
+  return config.paym_natcash_web ? 'paym' : null;
+}
+
 export function resolvePaymentRoute(
   rawConfig: PaymentRoutingConfig,
   input: {
@@ -153,7 +160,7 @@ export function resolvePaymentRoute(
   const config = normalizePaymentRoutingConfig(rawConfig);
   const requestedMethod = input.requestedMethod || 'web';
 
-  if (config.active_provider === 'bazik') {
+  if (config.active_provider === 'bazik' || (input.wallet === 'natcash' && getNatcashProcessor(config) === 'sms_gateway')) {
     if (input.wallet === 'moncash') {
       if (requestedMethod === 'ussd') {
         throw new PaymentRoutingError(
@@ -172,7 +179,7 @@ export function resolvePaymentRoute(
       };
     }
 
-    if (!config.sms_gateway_enabled) {
+    if (getNatcashProcessor(config) !== 'sms_gateway') {
       throw new PaymentRoutingError(
         'SMS_GATEWAY_DISABLED',
         "Le paiement NatCash est temporairement indisponible."

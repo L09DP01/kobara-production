@@ -1,6 +1,7 @@
 import { CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
 import { createAdminClient } from '@/utils/supabase/admin';
 import { getPaymentProviderConfig } from '@/lib/server/payments/gateway';
+import { getNatcashProcessor } from '@/lib/payment-routing';
 import { getMaintenanceState } from '@/lib/server/maintenance';
 import { isMaintenanceActive } from '@/lib/maintenance-state';
 import { requireAdmin } from '@/lib/auth/require-admin';
@@ -35,7 +36,7 @@ export default async function SystemHealthPage() {
   const checks = [
     { name: 'Base de données', ok: !merchantResult.error && !paymentResult.error, detail: `${merchantResult.count || 0} marchands · ${paymentResult.count || 0} paiements` },
     { name: 'Configuration système', ok: !settingsResult.error, detail: settingsResult.error?.message || 'Accessible' },
-    { name: 'Fournisseur de paiement', ok: Boolean(providerConfig), detail: providerConfig ? `Routage chargé · SMS ${providerConfig.sms_gateway_enabled ? 'actif' : 'inactif'}` : 'Configuration inaccessible' },
+    { name: 'Fournisseur de paiement', ok: Boolean(providerConfig), detail: providerConfig ? `Routage chargé · SMS ${getNatcashProcessor(providerConfig) === 'sms_gateway' ? 'actif' : 'inactif'}` : 'Configuration inaccessible' },
     { name: 'Identifiants fournisseur principal', ok: Boolean(process.env.PAYM_API_URL && process.env.PAYM_CLIENT_ID && process.env.PAYM_CLIENT_SECRET), detail: 'Présence vérifiée, valeurs jamais affichées' },
     { name: 'Identifiants fournisseur secondaire', ok: Boolean(process.env.BAZIK_API_URL && process.env.BAZIK_USER_ID && process.env.BAZIK_SECRET_KEY), detail: 'Présence vérifiée, valeurs jamais affichées' },
     { name: 'E-mail transactionnel', ok: Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL), detail: process.env.RESEND_API_KEY ? 'Configuré' : 'Configuration manquante' },

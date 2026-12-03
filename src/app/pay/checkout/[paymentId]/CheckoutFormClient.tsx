@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Loader2, Lock, ShieldCheck } from 'lucide-react';
 import type { PaymentProviderConfig } from '@/types/payment-provider';
+import { getNatcashProcessor } from '@/lib/payment-routing';
 import { PaymentBrandMarks } from '@/components/payments/PaymentBrandMarks';
 import { PayPalExpandedCheckout, type PayPalCheckoutMethod } from './PayPalExpandedCheckout';
 import { processUnifiedCheckout } from './actions';
@@ -73,7 +74,7 @@ export function CheckoutFormClient({
     if (enabledPaymentMethods.moncash && (isPaym ? config.paym_moncash_web || config.paym_moncash_ussd : true)) {
       methods.push({ id: 'moncash', title: 'MonCash', subtitle: 'Paiement mobile Digicel', image: '/moncash.png' });
     }
-    if (enabledPaymentMethods.natcash && (isPaym ? config.paym_natcash_web : config.sms_gateway_enabled)) {
+    if (enabledPaymentMethods.natcash && getNatcashProcessor(config)) {
       methods.push({ id: 'natcash', title: 'NatCash', subtitle: 'Paiement mobile Natcom', image: '/natcash.png' });
     }
     return methods;

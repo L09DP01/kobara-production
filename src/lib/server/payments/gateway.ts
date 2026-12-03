@@ -63,7 +63,7 @@ export async function updatePaymentProviderConfig(
     ...updates,
   };
 
-  // Pay'm owns both wallets. The SMS gateway can only accept new payments in Bazik mode.
+  // Keep the legacy Bazik flag separate from the opt-in Pay'm SMS override.
   if (updated.active_provider === 'paym') {
     updated.sms_gateway_enabled = false;
   } else if (updates.active_provider === 'bazik' && updates.sms_gateway_enabled === undefined) {
@@ -96,7 +96,7 @@ export async function updatePaymentProviderConfig(
 }
 
 /**
- * Vérifie si le SMS Gateway NatCash est actif
+ * Allows matching untagged legacy SMS payments only in Bazik mode.
  */
 export async function isSmsGatewayActive(): Promise<boolean> {
   const config = await getPaymentProviderConfig();
@@ -168,6 +168,8 @@ export async function createPaymentGateway(
   }
 
   if (route.processor === 'paym') {
+    const methodLabel = params.provider === 'natcash' ? 'NatCash' : 'MonCash';
+    const unavailableMessage = `Le service ${methodLabel} est temporairement indisponible. Si votre compte a été débité, ne relancez pas le paiement.`;
     if (!Number.isFinite(params.amount) || params.amount < 20) {
       throw new PaymentRoutingError(
         'PAYM_MINIMUM_AMOUNT',
@@ -194,13 +196,13 @@ export async function createPaymentGateway(
       });
     } catch (createError) {
       const verification = await PaymService.verifyPayment(params.reference);
-      const rawErrorMessage = createError instanceof Error ? createError.message : String(createError);
+      const timedOut = createError instanceof DOMException && createError.name === 'TimeoutError';
       console.error(JSON.stringify({
         level: 'error',
         event: 'paym_create_reconciliation',
         reference: params.reference,
         payment_method: route.providerMethod,
-        create_error: rawErrorMessage,
+        create_error: timedOut ? 'timeout' : 'provider_request_failed',
         verify_status: verification.status,
         transaction_status: verification.trans_status,
         transaction_id: verification.id_transaction || null,
@@ -209,16 +211,18 @@ export async function createPaymentGateway(
       }));
       throw new PaymentRoutingError(
         'PAYMENT_PROVIDER_UNAVAILABLE',
-        rawErrorMessage || 'Le fournisseur de paiement est temporairement indisponible. Veuillez réessayer.'
+        timedOut
+          ? `La réponse de ${methodLabel} prend trop de temps. Si votre compte a été débité, ne relancez pas le paiement.`
+          : unavailableMessage
       );
     }
 
     if (!paymResponse.status || !paymResponse.transaction_id) {
-      throw new Error('Le fournisseur de paiement n’a pas créé la transaction.');
+      throw new Error(unavailableMessage);
     }
 
     if (route.requiresRedirect && !paymResponse.url) {
-      throw new Error("Le fournisseur n'a pas retourné l'URL de paiement attendue.");
+      throw new Error(unavailableMessage);
     }
 
     return {

@@ -70,7 +70,7 @@ export async function confirmPaymPayment(input: {
     return { payment: null, status: 'not_found', message: 'Paiement introuvable.' };
   }
   if (getRecordedPaymentProcessor(payment) !== 'paym' || !payment.kobara_reference) {
-    return { payment, status: 'invalid', message: "Ce paiement n'appartient pas à Pay'm." };
+    return { payment, status: 'invalid', message: 'Ce paiement ne correspond pas au moyen de paiement attendu.' };
   }
 
   if (payment.status === 'succeeded') {
@@ -85,7 +85,8 @@ export async function confirmPaymPayment(input: {
 
   const verification = await PaymService.verifyPayment(payment.kobara_reference);
   if (!verification.status || verification.trans_status !== 'ok') {
-    return { payment, status: 'pending', message: "Paiement encore en attente chez Pay'm." };
+    const method = payment.provider === 'natcash' ? 'NatCash' : payment.provider === 'moncash' ? 'MonCash' : null;
+    return { payment, status: 'pending', message: method ? `Paiement ${method} en attente de confirmation.` : 'Paiement en attente de confirmation.' };
   }
 
   const expectedAmount = Number(payment.amount);
