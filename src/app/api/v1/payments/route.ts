@@ -37,6 +37,28 @@ export async function OPTIONS(request: NextRequest) {
   });
 }
 
+function logPaymentCheckout(provider: string, payment?: { id?: unknown; payment_url?: unknown }, replayed = false) {
+  const url = typeof payment?.payment_url === 'string' && payment.payment_url.trim() ? payment.payment_url : null;
+  let destination = 'missing';
+  if (url) {
+    try {
+      const { hostname, pathname } = new URL(url);
+      const isKobara = hostname === 'pay.kobara.app' || hostname === 'localhost' || hostname === '127.0.0.1';
+      destination = !isKobara ? 'external_provider' : /\/checkout\/[^/]+\/natcash\/?$/.test(pathname)
+        ? 'kobara_natcash_sms' : 'kobara_checkout';
+    } catch {
+      destination = 'invalid';
+    }
+  }
+  console.info(JSON.stringify({
+    event: 'api_payment_checkout_response',
+    provider,
+    destination,
+    has_payment_id: typeof payment?.id === 'string' && payment.id.length > 0,
+    replayed,
+  }));
+}
+
 export async function POST(request: NextRequest) {
   try {
     const {
@@ -172,6 +194,7 @@ export async function POST(request: NextRequest) {
     const idempotencyResult = await checkIdempotency(merchantId, idempotencyKey, '/api/v1/payments', body);
 
     if (idempotencyResult.status === 'cached') {
+      logPaymentCheckout(provider, idempotencyResult.response?.data, true);
       return NextResponse.json(idempotencyResult.response, { 
         status: idempotencyResult.statusCode,
         headers: {
@@ -504,6 +527,7 @@ export async function POST(request: NextRequest) {
 
     // Save response for idempotency
     await saveIdempotencyResponse(idempotencyKeyId, responsePayload, 200);
+    logPaymentCheckout(provider, responsePayload.data);
 
     return NextResponse.json(responsePayload, {
       headers: {
