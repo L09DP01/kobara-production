@@ -6,6 +6,7 @@ import { LegalDocumentShell } from "@/components/marketing/LegalDocumentShell";
 export async function generateMetadata() {
   return {
     title: `Clôture de compte — Kobara`,
+    alternates: { canonical: "https://kobara.app/account-closure" },
     description: "Procédure pour demander la clôture de votre compte marchand Kobara.",
   };
 }

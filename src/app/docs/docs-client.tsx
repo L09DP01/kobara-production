@@ -53,6 +53,8 @@ export function DocsClient({
       <div className="flex flex-col gap-1">
         <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#AAB3C2]/50 px-4 mb-3">Getting Started</h3>
         <NavItem id="quickstart" label="Quickstart" />
+        <NavItem id="moncash-api" label="API MonCash" />
+        <NavItem id="natcash-api" label="API NatCash" />
         <NavItem id="api-keys" label="API Keys" />
         <NavItem id="authentication" label="Authentication" />
       </div>

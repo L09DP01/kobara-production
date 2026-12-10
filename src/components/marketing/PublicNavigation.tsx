@@ -104,7 +104,7 @@ const resourceGroups: { title: string; items: MenuItem[] }[] = [
   {
     title: "Apprendre",
     items: [
-      { label: "Centre d’aide", description: "Réponses pour les marchands.", href: "/help", icon: CircleHelp },
+      { label: "Centre d’aide", description: "Réponses pour les marchands.", href: "https://help.kobara.app/", icon: CircleHelp },
       { label: "FAQ", description: "Questions fréquentes sur Kobara.", href: "/resources/faq", icon: CircleHelp },
     ],
   },

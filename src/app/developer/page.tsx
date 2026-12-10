@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Footer } from "@/components/landing/Footer";
 import { PublicHeader } from "@/components/marketing/PublicNavigation";
 
+export const metadata = { title: "Programme développeur Kobara", alternates: { canonical: "https://kobara.app/developer" } };
+
 export default function DeveloperLanding() {
   const benefits = [
     [Users, "Clients connectés", "Un suivi clair de chaque marchand."],

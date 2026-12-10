@@ -2,6 +2,8 @@ import { AmbassadorApplicationForm } from "@/components/partners/ambassador-appl
 import { Footer } from "@/components/landing/Footer";
 import { PublicHeader } from "@/components/marketing/PublicNavigation";
 
+export const metadata = { title: "Programme ambassadeur Kobara", alternates: { canonical: "https://kobara.app/partnership/ambassador" } };
+
 export default function AmbassadorLanding() {
   return (
     <main className="kobara-public min-h-[100dvh] bg-[#FCF7F4] text-[#10131D]">

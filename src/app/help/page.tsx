@@ -16,6 +16,8 @@ const quickLinks = [
   { label: "Intégrer l’API", href: "https://docs.kobara.app/docs/quickstart" },
 ];
 
+export const metadata = { title: "Centre d’aide Kobara", alternates: { canonical: "https://help.kobara.app/" } };
+
 export default function HelpHomePage() {
   const categories = priorityCategories.map((slug) => getHelpCategory(slug)).filter((item): item is HelpCategory => Boolean(item));
   const popular = popularPaths.map((path) => publishedHelpArticles.find((item) => item.path === path)).filter((item): item is (typeof publishedHelpArticles)[number] => Boolean(item));
@@ -29,7 +31,7 @@ export default function HelpHomePage() {
         <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[#5C5E66] sm:text-lg">Recherchez une question sur vos paiements, retraits, vérifications ou intégrations.</p>
         <div className="mt-8"><HelpSearch articles={searchArticles} /></div>
         <div className="mx-auto mt-6 flex max-w-4xl flex-wrap justify-center gap-x-5 gap-y-3 text-sm">
-          {quickLinks.map((item) => item.href ? <a key={item.label} href={item.href} className="font-semibold text-[#4F5159] underline decoration-[#F5B293] underline-offset-4 hover:text-[#D7471D]">{item.label}</a> : <Link key={item.label} href={`/help/${item.path}`} className="font-semibold text-[#4F5159] underline decoration-[#F5B293] underline-offset-4 hover:text-[#D7471D]">{item.label}</Link>)}
+          {quickLinks.map((item) => item.href ? <a key={item.label} href={item.href} className="font-semibold text-[#4F5159] underline decoration-[#F5B293] underline-offset-4 hover:text-[#D7471D]">{item.label}</a> : <Link key={item.label} href={`https://help.kobara.app/${item.path}`} className="font-semibold text-[#4F5159] underline decoration-[#F5B293] underline-offset-4 hover:text-[#D7471D]">{item.label}</Link>)}
         </div>
       </section>
 
@@ -42,7 +44,7 @@ export default function HelpHomePage() {
           {categories.map((category) => {
             const Icon = iconMap[category.icon];
             const count = publishedHelpArticles.filter((item) => item.category === category.slug).length;
-            return <Link key={category.slug} href={`/help/${category.slug}`} className="group min-h-48 bg-white p-6 transition-colors hover:bg-[#FFF8F4] sm:p-7"><span className="grid h-11 w-11 place-items-center rounded-md bg-[#FFF0E9] text-[#E34A1F]"><Icon className="h-5 w-5" /></span><h3 className="mt-7 text-xl font-extrabold">{category.name}</h3><p className="mt-2 min-h-12 text-sm leading-6 text-[#5C5E66]">{category.description}</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#C93D18]">{count} article{count > 1 ? "s" : ""}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span></Link>;
+            return <Link key={category.slug} href={`https://help.kobara.app/${category.slug}`} className="group min-h-48 bg-white p-6 transition-colors hover:bg-[#FFF8F4] sm:p-7"><span className="grid h-11 w-11 place-items-center rounded-md bg-[#FFF0E9] text-[#E34A1F]"><Icon className="h-5 w-5" /></span><h3 className="mt-7 text-xl font-extrabold">{category.name}</h3><p className="mt-2 min-h-12 text-sm leading-6 text-[#5C5E66]">{category.description}</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#C93D18]">{count} article{count > 1 ? "s" : ""}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span></Link>;
           })}
         </div>
       </section>
@@ -59,7 +61,7 @@ export default function HelpHomePage() {
       <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
         <div className="grid gap-8 bg-[#10131D] px-6 py-9 text-white sm:px-10 lg:grid-cols-[1fr_auto] lg:items-center">
           <div><h2 className="text-2xl font-extrabold sm:text-3xl">Vous construisez avec Kobara ?</h2><p className="mt-3 max-w-2xl leading-7 text-white/70">Le Centre d’aide explique les opérations. La documentation développeur contient les endpoints, SDK et exemples de code.</p></div>
-          <a href="https://docs.kobara.app" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#F45D2C] px-5 font-bold text-white hover:bg-[#E22F23]">Ouvrir la documentation <ArrowRight className="h-4 w-4" /></a>
+          <a href="https://docs.kobara.app/docs/quickstart" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#F45D2C] px-5 font-bold text-white hover:bg-[#E22F23]">Ouvrir la documentation <ArrowRight className="h-4 w-4" /></a>
         </div>
       </section>
     </main>

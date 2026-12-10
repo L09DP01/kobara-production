@@ -7,6 +7,7 @@ import { ContactForm } from "./contact-form";
 
 export const metadata = {
   title: "Contact — Kobara",
+  alternates: { canonical: "https://kobara.app/contact" },
   description: "Contactez l’équipe Kobara et suivez votre demande avec une référence de support.",
 };
 

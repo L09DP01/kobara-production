@@ -58,7 +58,7 @@ export function HelpSearch({ articles }: { articles: SearchArticle[] }) {
             <ul className="max-h-[420px] overflow-y-auto p-2">
               {results.map((item) => (
                 <li key={item.path}>
-                  <Link href={`/help/${item.path}`} className="group flex items-start justify-between gap-4 rounded-md px-4 py-3 hover:bg-[#FCF7F4]">
+                  <Link href={`https://help.kobara.app/${item.path}`} className="group flex items-start justify-between gap-4 rounded-md px-4 py-3 hover:bg-[#FCF7F4]">
                     <span>
                       <span className="block text-xs font-bold uppercase text-[#F45D2C]">{item.categoryName}</span>
                       <span className="mt-1 block font-bold text-[#10131D]">{item.title}</span>

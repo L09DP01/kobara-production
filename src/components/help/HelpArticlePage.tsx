@@ -24,8 +24,8 @@ export function HelpArticlePage({ article }: { article: HelpArticle }) {
     <main className="bg-[#FCFAF8] text-[#10131D]">
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
         <nav className="flex flex-wrap items-center gap-2 text-sm text-[#696B72]" aria-label="Fil d’Ariane">
-          <Link href="/help" className="font-semibold hover:text-[#F45D2C]">Centre d’aide</Link><span>/</span>
-          <Link href={`/help/${article.category}`} className="font-semibold hover:text-[#F45D2C]">{category?.name ?? article.category}</Link><span>/</span>
+          <Link href="https://help.kobara.app/" className="font-semibold hover:text-[#F45D2C]">Centre d’aide</Link><span>/</span>
+          <Link href={`https://help.kobara.app/${article.category}`} className="font-semibold hover:text-[#F45D2C]">{category?.name ?? article.category}</Link><span>/</span>
           <span className="text-[#333847]">{article.title}</span>
         </nav>
 

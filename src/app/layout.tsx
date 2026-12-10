@@ -51,14 +51,6 @@ export const metadata: Metadata = {
   creator: "Kobara",
   publisher: "Kobara",
   category: "financial technology",
-  alternates: {
-    canonical: siteConfig.url,
-    languages: {
-      fr: siteConfig.url,
-      en: `${siteConfig.url}/?lang=en`,
-      ht: `${siteConfig.url}/?lang=ht`,
-    },
-  },
   applicationName: siteConfig.name,
   appleWebApp: {
     capable: true,

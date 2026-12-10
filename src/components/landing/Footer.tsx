@@ -27,7 +27,7 @@ const groups = [
   {
     title: "Entreprise",
     links: [
-      { label: "Centre d’aide", href: "/help" },
+      { label: "Centre d’aide", href: "https://help.kobara.app/" },
       { label: "Contact", href: "/contact" },
       { label: "Ambassadeurs", href: "/partnership/ambassador" },
       { label: "Clôture de compte", href: "/account-closure" },

@@ -4,11 +4,11 @@ import { LandingPageV2 } from "@/components/landing/LandingPageV2";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "API MonCash et API NatCash Haiti - Passerelle Kobara",
+  title: "Passerelle de paiement MonCash et NatCash en Haïti",
   description: siteConfig.shortDescription,
-  alternates: { canonical: siteConfig.url },
+  alternates: { canonical: "https://kobara.app/" },
   openGraph: {
-    title: "Kobara - API MonCash, MonCash API, API NatCash et NatCash API",
+    title: "Kobara : paiements MonCash et NatCash en Haïti",
     description: siteConfig.shortDescription,
     url: siteConfig.url,
     images: [{ url: siteConfig.ogImage, width: 1200, height: 630, alt: "Kobara checkout MonCash NatCash Haiti" }],

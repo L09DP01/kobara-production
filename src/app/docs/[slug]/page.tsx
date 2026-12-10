@@ -4,6 +4,11 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { DOC_SLUGS, getDocContent } from "@/content/docs/generated";
 
+const docDescriptions: Record<string, string> = {
+  'moncash-api': 'Intégrez MonCash à votre site en Haïti avec Kobara : création en HTG, redirection et confirmation par webhook signé.',
+  'natcash-api': 'Acceptez NatCash en Haïti via Kobara : exemple de paiement en HTG, checkout NatCash et confirmation serveur.',
+};
+
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -13,7 +18,9 @@ export function generateStaticParams() {
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const resolvedParams = await props.params;
   const titleMap: Record<string, string> = {
-    'quickstart': 'API MonCash et API NatCash - Quickstart Kobara',
+    quickstart: 'Démarrage rapide de l’API Kobara',
+    'moncash-api': 'API MonCash en Haïti : accepter des paiements avec Kobara',
+    'natcash-api': 'API NatCash en Haïti : accepter des paiements avec Kobara',
     'authentication': 'Authentification API MonCash et API NatCash',
     'api-keys': 'API Keys Management',
     'javascript-sdk': 'JavaScript SDK',
@@ -21,7 +28,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
     'python-sdk': 'Python SDK',
     'php-sdk': 'PHP SDK',
     'wordpress-plugin': 'WordPress Plugin',
-    'payments': 'API MonCash, MonCash API, API NatCash et NatCash API',
+    payments: 'Créer et consulter des paiements avec l’API Kobara',
     'payment-links': 'Payment Links API',
     'webhooks': 'Webhooks Integration',
     'withdrawals': 'Withdrawals API',
@@ -32,16 +39,9 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
 
   const title = titleMap[resolvedParams.slug] || 'Documentation';
   return {
-    title: `${title} | Kobara Docs`,
-    description: `Documentation Kobara pour integrer une API MonCash, MonCash API, API NatCash ou NatCash API sur un site web, une application ou WooCommerce en Haiti.`,
-    keywords: [
-      "API MonCash",
-      "MonCash API",
-      "API NatCash",
-      "NatCash API",
-      `Kobara ${title}`,
-      "Haiti Payment API",
-    ]
+    title,
+    description: docDescriptions[resolvedParams.slug] ?? `${title} : guide développeur de Kobara.`,
+    alternates: { canonical: `https://docs.kobara.app/docs/${resolvedParams.slug}` },
   };
 }
 

@@ -8,6 +8,7 @@ export async function generateMetadata() {
   const { t } = await getServerTranslation();
   return {
     title: `${t("nav.terms")} — Kobara`,
+    alternates: { canonical: "https://kobara.app/terms" },
     description: "Conditions d'utilisation de la plateforme Kobara.",
   };
 }

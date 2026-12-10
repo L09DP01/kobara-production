@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: `${content.title} — Kobara`,
     description: content.description,
+    alternates: { canonical: `https://kobara.app/developers/${slug}` },
   };
 }
 

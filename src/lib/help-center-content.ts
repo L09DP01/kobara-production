@@ -192,7 +192,7 @@ export const helpArticles: HelpArticle[] = [
       { title: "Recevoir un paiement", steps: ["Créez le paiement avec le montant, la devise et la référence de commande.", "Ouvrez ou partagez le checkout_url retourné.", "Laissez le client terminer le parcours MonCash.", "Attendez la confirmation serveur ou le webhook payment.succeeded avant de livrer."] },
       { title: "Si le paiement reste en attente", paragraphs: ["Ne créez pas immédiatement une seconde commande. Retrouvez d’abord la transaction dans Kobara et vérifiez son statut ou sa référence fournisseur."], notice: "Kobara ne promet pas de vérifier à l’avance le nom du titulaire d’un numéro MonCash.", noticeTone: "warning" },
     ],
-    keywords: ["moncash", "accepter", "encaisser", "checkout", "paiement mobile"], relatedArticles: ["payments/payment-status", "developers/webhooks", "payouts/moncash"], audience: ["merchant", "developer"], country: ["HT"], paymentMethods: ["moncash"], plans: ["all"], developerDocUrl: "https://docs.kobara.app/docs/payments",
+    keywords: ["moncash", "accepter", "encaisser", "checkout", "paiement mobile"], relatedArticles: ["payments/payment-status", "developers/webhooks", "payouts/moncash"], audience: ["merchant", "developer"], country: ["HT"], paymentMethods: ["moncash"], plans: ["all"], developerDocUrl: "https://docs.kobara.app/docs/moncash-api",
   }),
   article({
     id: "natcash-accept-payments", slug: "accept-payments", path: "natcash/accept-payments", title: "Comment accepter NatCash avec Kobara ?", description: "Activer NatCash et suivre correctement le résultat d’un paiement.",
@@ -202,7 +202,7 @@ export const helpArticles: HelpArticle[] = [
       { title: "Recevoir un paiement", steps: ["Créez un paiement avec une référence interne unique.", "Dirigez le client vers le checkout sécurisé.", "Le client termine l’autorisation NatCash.", "Votre serveur traite la confirmation Kobara de façon idempotente."] },
       { title: "Bon réflexe", paragraphs: ["Conservez ensemble l’identifiant Kobara, votre référence de commande et, lorsqu’elle existe, la référence du fournisseur. Ce trio facilite le support et le rapprochement."], notice: "Kobara ne promet pas de vérifier à l’avance le nom du titulaire d’un numéro NatCash.", noticeTone: "warning" },
     ],
-    keywords: ["natcash", "accepter", "encaisser", "checkout", "paiement mobile"], relatedArticles: ["payments/payment-status", "developers/webhooks", "payouts/natcash"], audience: ["merchant", "developer"], country: ["HT"], paymentMethods: ["natcash"], plans: ["all"], developerDocUrl: "https://docs.kobara.app/docs/payments",
+    keywords: ["natcash", "accepter", "encaisser", "checkout", "paiement mobile"], relatedArticles: ["payments/payment-status", "developers/webhooks", "payouts/natcash"], audience: ["merchant", "developer"], country: ["HT"], paymentMethods: ["natcash"], plans: ["all"], developerDocUrl: "https://docs.kobara.app/docs/natcash-api",
   }),
   article({
     id: "payments-payment-status", slug: "payment-status", path: "payments/payment-status", title: "Que signifient les statuts d’un paiement ?", description: "Savoir quand attendre, confirmer une commande ou enquêter sur un paiement.",
@@ -403,5 +403,5 @@ export function getHelpArticlesByCategory(category: string) {
 }
 
 export function getHelpArticleHref(item: Pick<HelpArticle, "path">) {
-  return `/help/${item.path}`;
+  return `https://help.kobara.app/${item.path}`;
 }

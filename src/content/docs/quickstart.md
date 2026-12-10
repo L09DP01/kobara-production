@@ -2,7 +2,7 @@
 
 Bienvenue dans la documentation officielle de **Kobara**, la passerelle permettant d'accepter les moyens locaux et internationaux activés sur votre compte marchand.
 
-Si vous cherchez **api moncash**, **moncash api**, **api natcash** ou **natcash api**, Kobara fournit une API unique pour creer un paiement, rediriger le client vers le checkout et recevoir la confirmation via webhook.
+Pour intégrer un moyen précis, consultez le [guide API MonCash](/docs/moncash-api) ou le [guide API NatCash](/docs/natcash-api).
 
 Ce guide rapide vous montrera comment accepter votre premier paiement en moins de 10 minutes.
 

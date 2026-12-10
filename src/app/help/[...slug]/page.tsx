@@ -41,7 +41,7 @@ export default async function HelpCatchAllPage({ params }: PageProps) {
     <main className="min-h-[70vh] bg-[#FCFAF8] text-[#10131D]">
       <section className="border-b border-[#E3DEDA] bg-[#FCF7F4]">
         <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
-          <nav className="text-sm text-[#696B72]"><Link href="/help" className="font-semibold hover:text-[#F45D2C]">Centre d’aide</Link> <span className="mx-2">/</span> {category.name}</nav>
+          <nav className="text-sm text-[#696B72]"><Link href="https://help.kobara.app/" className="font-semibold hover:text-[#F45D2C]">Centre d’aide</Link> <span className="mx-2">/</span> {category.name}</nav>
           <h1 className="mt-7 text-4xl font-extrabold sm:text-5xl">{category.name}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-8 text-[#5C5E66]">{category.description}</p>
         </div>

@@ -6,6 +6,7 @@ export async function generateMetadata() {
   const { t } = await getServerTranslation();
   return {
     title: `${t("nav.privacy")} — Kobara`,
+    alternates: { canonical: "https://kobara.app/privacy" },
     description: "Politique de confidentialité des données de la plateforme Kobara.",
   };
 }
