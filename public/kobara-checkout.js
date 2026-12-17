@@ -21,10 +21,20 @@
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', 'Moyen de paiement');
     group.style.cssText = 'display:grid;gap:10px;font:500 15px system-ui;max-width:480px';
+    const estimate = payment.estimated_amount_usd;
+    if (payment.currency === 'HTG' && Number.isFinite(estimate) && estimate > 0) {
+      const total = document.createElement('small');
+      total.textContent = Number(payment.amount).toLocaleString('fr-FR') + ' HTG ≈ ' +
+        estimate.toFixed(2) + ' USD · Montant final au checkout';
+      group.append(total);
+    }
+    let count = 0;
+    let apple = false;
+    try { apple = !!window.ApplePaySession?.canMakePayments?.(); } catch { /* restricted iframe */ }
     for (const [method, [label, brands]] of Object.entries(options)) {
       if (!payment.available_methods.includes(method)) continue;
-      if (method === 'apple_pay' && !window.ApplePaySession?.canMakePayments?.()) continue;
-      if (method === 'google_pay' && /iPhone|iPad|iPod/.test(navigator.userAgent)) continue;
+      if (method === 'apple_pay' && !apple) continue;
+      if (method === 'google_pay' && (apple && payment.available_methods.includes('apple_pay') || /iPhone|iPad|iPod/.test(navigator.userAgent))) continue;
       const link = document.createElement('a');
       url.searchParams.set('method', method);
       link.href = url.href;
@@ -41,8 +51,9 @@
       }
       link.append(logos);
       group.append(link);
+      count++;
     }
-    if (!group.childElementCount) throw new Error('Aucun moyen compatible.');
+    if (!count) throw new Error('Aucun moyen compatible.');
     node.append(group);
   }
   window.KobaraCheckout = Object.freeze({mount});

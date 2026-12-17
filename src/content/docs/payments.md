@@ -18,7 +18,7 @@ Toutes les transactions créées via cette API sont enregistrées dans la table 
 
 ## Widget de paiement
 
-Créez le paiement depuis votre serveur avec `provider: "carte"` et une clé d’idempotence par commande. Retournez au navigateur uniquement `data.id`, `data.checkout_url` et `data.available_methods`. N’envoyez aucune clé secrète au navigateur.
+Créez le paiement depuis votre serveur avec `provider: "carte"` et une clé d’idempotence par commande. Retournez au navigateur uniquement `data.id`, `data.checkout_url`, `data.available_methods`, `data.amount`, `data.currency` et `data.estimated_amount_usd`. N’envoyez aucune clé secrète au navigateur.
 
 ```html
 <div id="kobara-methodes"></div>
@@ -31,7 +31,7 @@ Créez le paiement depuis votre serveur avec `provider: "carte"` et une clé d�
 </script>
 ```
 
-Les logos Visa, Mastercard et American Express ouvrent le formulaire carte sur le checkout Kobara. Apple Pay, Google Pay et PayPal sont des choix distincts. Chaque lien reprend la même référence et présélectionne la méthode. Le portefeuille doit être compatible avec le navigateur et configuré sur l’appareil. Une authentification bancaire ou PayPal peut ouvrir une interface externe.
+Le widget indique une estimation en USD pour les commandes en HTG. Le client confirme le montant final dans le formulaire de paiement. Les logos Visa, Mastercard et American Express ouvrent le formulaire carte sur le checkout Kobara. Apple Pay, Google Pay et PayPal sont des choix distincts. Chaque lien reprend la même référence et présélectionne la méthode. Le portefeuille doit être compatible avec le navigateur et configuré sur l’appareil. Une authentification bancaire ou PayPal peut ouvrir une interface externe.
 
 Le widget ne collecte pas les numéros de carte. Pour une commande déjà créée, réutilisez la session tant qu’elle reste valide. Attendez le [webhook signé](https://docs.kobara.app/docs/webhooks) avant de livrer la commande.
 
