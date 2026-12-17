@@ -18,6 +18,26 @@ export function useDeviceWallet(enabledPaymentMethods: { apple_pay: boolean; goo
   return wallet;
 }
 
+const checkoutErrors: Record<string,string> = {
+  ORIGIN: 'Ouvrez le lien de paiement directement dans votre navigateur.',
+  CONFIG: 'La configuration Stripe de la boutique est incomplète ou incompatible avec le mode choisi.',
+  EXPIRED: 'Cette commande a expiré. Créez une nouvelle commande depuis la boutique.',
+  SESSION: 'Commande déjà traitée ou indisponible pour ce mode de paiement. Vérifiez son statut.',
+  METHOD: 'Ce moyen de paiement est désactivé pour cette boutique.',
+  MERCHANT: 'Le compte marchand ne peut pas accepter cette carte actuellement.',
+  MARKETPLACE: 'Paiement par carte en attente d’activation sur la plateforme.',
+  CONNECT: 'Le compte Stripe de la boutique est indisponible.',
+  MINIMUM: 'Le montant converti doit atteindre 0,84 USD pour couvrir les frais de carte. Choisissez un autre moyen de paiement.',
+  AMOUNT: 'Montant hors limites pour la carte.',
+  EXCHANGE: 'Conversion indisponible. Réessayez plus tard.',
+  QUOTE_CHANGED: 'Le montant a changé. Fermez et rouvrez cette fenêtre pour vérifier le nouveau montant.',
+  RATE_LIMIT: 'Trop de tentatives. Patientez une minute.',
+  DATABASE: 'Service de commande temporairement indisponible.',
+  LOCK: 'La commande a changé. Vérifiez son statut avant de réessayer.',
+  INTENT: 'Impossible de préparer le paiement Stripe. Vérifiez le statut de la commande.',
+  BIND: 'Vérification de la commande nécessaire. Ne payez pas une deuxième fois.',
+}
+
 export function StripeCheckout({paymentId,method,openOnMount=false}:{paymentId:string;method:string;openOnMount?:boolean}){
   const [open,setOpen]=useState(false)
   useEffect(()=>{if(openOnMount)setOpen(true)},[openOnMount])
@@ -36,7 +56,13 @@ export function StripeCheckout({paymentId,method,openOnMount=false}:{paymentId:s
     const request=async(expected?:number)=>{
       const res=await fetch('/api/payments/stripe',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({paymentId,method,quote:expected===undefined,expected})})
-      if(!res.ok)throw Error('Paiement indisponible. Vérifiez le statut de la commande.')
+      if(!res.ok){
+        const data = await res.json().catch(()=>null)
+        const code = typeof data?.code==='string' && Object.hasOwn(checkoutErrors,data.code)
+          ? data.code : res.status===429 ? 'RATE_LIMIT' : 'HTTP_'+res.status
+        const trace = typeof data?.trace==='string' && /^[a-f0-9-]{12}$/.test(data.trace) ? ' · '+data.trace : ''
+        throw Error((checkoutErrors[code] || 'La boutique ne peut pas joindre le service de paiement.')+' ('+code+trace+')')
+      }
       return res.json()
     }
     async function setup(){
@@ -80,7 +106,7 @@ export function StripeCheckout({paymentId,method,openOnMount=false}:{paymentId:s
   return <><button type="button" className={style} onClick={()=>{setLabel('');setMessage('');setOpen(true)}}>Continuer avec {name}</button>
   {open&&createPortal(<dialog ref={dialog} aria-label={name} onCancel={e=>{if(busy)e.preventDefault()}} onClose={()=>setOpen(false)} className="m-auto w-[94%] max-w-md space-y-5 rounded-lg bg-[#101827] p-6 text-white backdrop:bg-black/70">
     <button type="button" className="float-right" disabled={busy} onClick={()=>dialog.current?.close()}>Fermer</button>
-    <h2 className="font-bold">{name}</h2><p>{label||'Connexion sécurisée…'}</p>
+    <h2 className="font-bold">{name}</h2><p>{label||(message?'':'Connexion sécurisée…')}</p>
     <div ref={fields}/>
     {message&&<p role="alert" className="text-red-300">{message}</p>}
     {method==='card'&&<button type="button" disabled={busy||!label} className={style} onClick={()=>confirm.current?.()}>{busy?'Vérification…':'Payer '+label}</button>}
