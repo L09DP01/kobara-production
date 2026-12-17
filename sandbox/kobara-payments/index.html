@@ -1,0 +1,19 @@
+<!doctype html><html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kobara Payments | Sandbox</title>
+<style>
+body{background:#f5f7fa;color:#182236;font:16px/1.55 system-ui;margin:0}
+main,dialog{max-width:540px;width:92%;margin:auto;box-sizing:border-box}
+main{padding:32px 0}dialog{border:0;border-radius:8px;padding:24px}dialog::backdrop{background:#12203988}
+button,input,textarea,select{font:inherit;padding:10px;box-sizing:border-box;border:1px solid #b5bfca;border-radius:6px;background:white;margin:5px 0}
+button{cursor:pointer;color:#123849}button:disabled{opacity:.5;cursor:default}
+button.primary{background:#143e49;color:white;width:100%}
+input:not([type=checkbox]),textarea,progress{width:100%}progress{accent-color:#007566}
+section{padding:16px 0;border-top:1px solid #cad2da}small{color:#006252}#error{color:#a42917}
+</style>
+<main><small>Kobara Payments · Sandbox locale</small>
+<h1>Compte USD</h1>
+<label>Profil vérifié simulé <select id="country"><option>US</option><option>HT</option></select></label>
+<div id="app"></div><p id="error" role="alert"></p></main>
+<dialog><button id="close">Fermer</button><div id="body"></div><p role="alert"></p></dialog>
+<script type="module" src="/ui.js"></script></html>
