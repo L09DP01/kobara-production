@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
       sdkUrl: PayPalService.getWebSdkUrl(),
       environment: PayPalService.getApiBaseUrl().includes('.sandbox.') ? 'sandbox' : 'live',
       currency: 'USD',
-      amountUsd: Number(payment.amount_usd || PayPalService.convertHtgToUsd(Number(payment.amount), providerConfig.paypal_htg_per_usd)),
+      amountUsd: payment.currency==='USD'?Number(payment.amount):Number(payment.amount_usd || PayPalService.convertHtgToUsd(Number(payment.amount), providerConfig.paypal_htg_per_usd)),
     }, {
       headers: { 'Cache-Control': 'private, no-store' },
     });

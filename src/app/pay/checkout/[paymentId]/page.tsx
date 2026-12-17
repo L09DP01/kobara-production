@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getPaymentProviderConfig } from "@/lib/server/payments/gateway";
 import { CheckoutFormClient } from "./CheckoutFormClient";
 import { CryptoCheckout } from './CryptoCheckout';
+import {StripePending} from '@/components/payments/StripeCheckout';
 import { PaymentProcessingLoader } from "@/components/payments/PaymentProcessingLoader";
 import { Lock, ShieldCheck } from "lucide-react";
 import { getPaymentMethodLabel } from '@/lib/payment-settlement';
@@ -13,7 +14,7 @@ export default async function UnifiedCheckoutPage({
   searchParams,
 }: { 
   params: Promise<{ paymentId: string }>;
-  searchParams?: Promise<{ mode?: string; method?: string; phone?: string }>;
+  searchParams?: Promise<{ mode?: string; method?: string; phone?: string; stripe_return?:string }>;
 }) {
   const supabaseAdmin = createAdminClient();
   const resolvedParams = await params;
@@ -29,12 +30,13 @@ export default async function UnifiedCheckoutPage({
     .eq('id', resolvedParams.paymentId)
     .single();
 
-  if (!payment || payment.environment !== 'live') {
+  const cardTest=payment?.environment==='test'&&['carte','stripe'].includes(payment.provider)
+  if (!payment || (payment.environment !== 'live'&&!cardTest)) {
     notFound();
   }
 
   // Si on est en mode processing (USSD Loader)
-  if (resolvedSearchParams.mode === 'processing') {
+  if (!cardTest&&resolvedSearchParams.mode === 'processing') {
     const requestedMethod = resolvedSearchParams.method || payment.payment_method;
     const ussdMethod: 'moncash_ussd' | 'natcash_ussd' | 'moncash' | 'natcash' =
       requestedMethod === 'natcash_ussd' || requestedMethod === 'moncash' || requestedMethod === 'natcash'
@@ -95,6 +97,7 @@ export default async function UnifiedCheckoutPage({
     );
   }
 
+  if(payment.stripe_locked&&resolvedSearchParams.stripe_return==='1')return <StripePending/>
   if (payment.provider === 'crypto') {
     const whiteLabel = payment.metadata?.crypto_white_label || {};
     const merchantName = whiteLabel.label || payment.merchants?.business_name || 'Marchand Kobara';
@@ -138,6 +141,16 @@ export default async function UnifiedCheckoutPage({
     getMerchantPaymentMethodState(payment.merchant_id),
   ]);
   const allowCardPayment = usdAccount.isActive;
+  const {stripeMode}=await import('@/lib/server/payments/stripe')
+  if(cardTest&&stripeMode()!=='test')notFound()
+  if(payment.provider==='carte'||payment.provider==='stripe'||cardTest||payment.stripe_locked){
+    paymentMethods.enabled.moncash=false
+    paymentMethods.enabled.natcash=false
+    if(cardTest||payment.stripe_locked)paymentMethods.enabled.paypal=false
+  }
+  for(const key of ['card','apple_pay','google_pay'] as const){
+    if(payment.environment!==stripeMode()||payment.paypal_order_id||(payment.stripe_locked&&key!==payment.payment_source))paymentMethods.enabled[key]=false
+  }
 
   return (
     <main className="min-h-[100dvh] bg-[#080E19] px-4 py-5 text-white sm:px-6 sm:py-8">
@@ -162,9 +175,10 @@ export default async function UnifiedCheckoutPage({
         <section className="mb-5 flex items-end justify-between gap-4 border-b border-white/10 pb-5">
           <div>
             <p className="mb-1 text-xs font-bold uppercase text-slate-400">Montant à payer</p>
-            <p className="text-3xl font-black text-white">{Number(payment.amount).toLocaleString('fr-FR')} <span className="text-base text-orange-500">HTG</span></p>
+            {cardTest&&<strong className="text-amber-300">TEST · Aucun débit réel</strong>}
+            <p className="text-3xl font-black text-white">{Number(payment.amount).toLocaleString('fr-FR')} <span className="text-base text-orange-500">{payment.currency}</span></p>
           </div>
-          {allowCardPayment && (
+          {allowCardPayment && payment.currency==='HTG' && (
             <p className="shrink-0 text-sm font-semibold text-sky-400">${(Number(payment.amount) / providerConfig.paypal_htg_per_usd).toFixed(2)} USD</p>
           )}
         </section>

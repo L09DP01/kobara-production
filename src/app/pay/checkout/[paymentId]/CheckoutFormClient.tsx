@@ -7,6 +7,7 @@ import { getNatcashProcessor } from '@/lib/payment-routing';
 import { PaymentBrandMarks } from '@/components/payments/PaymentBrandMarks';
 import { PayPalExpandedCheckout, type PayPalCheckoutMethod } from './PayPalExpandedCheckout';
 import { processUnifiedCheckout } from './actions';
+import { StripeCheckout } from '@/components/payments/StripeCheckout';
 import type { MerchantPaymentMethodMap } from '@/lib/server/payments/merchant-payment-methods';
 
 interface Props {
@@ -24,7 +25,7 @@ interface Props {
 type LocalMethod = 'moncash' | 'natcash';
 type CheckoutMethod = LocalMethod | PayPalCheckoutMethod;
 type Eligibility = Record<PayPalCheckoutMethod, boolean>;
-const initialEligibility: Eligibility = { card: true, paypal: true, apple_pay: false, google_pay: false };
+const initialEligibility: Eligibility = { card: true, paypal: true, apple_pay: true, google_pay: true };
 
 function isPayPalMethod(value: CheckoutMethod): value is PayPalCheckoutMethod {
   return ['card', 'paypal', 'apple_pay', 'google_pay'].includes(value);
@@ -62,10 +63,7 @@ export function CheckoutFormClient({
   const [error, setError] = useState<string | null>(null);
 
   const onEligibilityChange = useCallback((next: Eligibility) => {
-    setEligibility(next);
-    setSelectedMethod((current) => isPayPalMethod(current) && !next[current]
-      ? (next.card ? 'card' : next.paypal ? 'paypal' : 'moncash')
-      : current);
+    setEligibility({...initialEligibility,paypal:next.paypal});
   }, []);
   const onPayPalError = useCallback((message: string | null) => setError(message), []);
 
@@ -109,8 +107,8 @@ export function CheckoutFormClient({
   const paypalOptions: Array<{ id: PayPalCheckoutMethod; title: string; subtitle: string }> = [
     { id: 'card', title: 'Carte bancaire', subtitle: 'Débit ou crédit' },
     { id: 'paypal', title: 'PayPal', subtitle: 'Compte PayPal' },
-    { id: 'apple_pay', title: 'Apple Pay', subtitle: 'Disponible sur cet appareil' },
-    { id: 'google_pay', title: 'Google Pay', subtitle: 'Disponible sur cet appareil' },
+    { id: 'apple_pay', title: 'Apple Pay', subtitle: 'Sur les appareils compatibles' },
+    { id: 'google_pay', title: 'Google Pay', subtitle: 'Sur les appareils compatibles' },
   ];
   const hasAvailableMethod = localMethods.length > 0 || (allowCardPayment && paypalOptions.some((option) => enabledPaymentMethods[option.id] && eligibility[option.id]));
 
@@ -130,14 +128,14 @@ export function CheckoutFormClient({
             </label>
             {selectedMethod === option.id && (
               <div className="border-t border-white/10 bg-[#0A1120] p-4">
-                <PayPalExpandedCheckout
+                {option.id!=='paypal'?<StripeCheckout paymentId={paymentId} method={option.id}/>:<PayPalExpandedCheckout
                   paymentId={paymentId}
                   selectedMethod={option.id}
                   customerName={defaultName}
                   customerEmail={defaultEmail}
                   onEligibilityChange={onEligibilityChange}
                   onError={onPayPalError}
-                />
+                />}
               </div>
             )}
           </div>

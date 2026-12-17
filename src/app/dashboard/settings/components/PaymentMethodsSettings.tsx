@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { CardSetup } from './CardSetup';
 import * as Switch from '@radix-ui/react-switch';
 import { CreditCard, Landmark, Smartphone, WalletCards } from 'lucide-react';
 import { updatePaymentMethodSetting } from '../actions';
@@ -54,6 +55,7 @@ export function PaymentMethodsSettings({ initialState }: { initialState: Merchan
         <p className="mt-1 text-sm text-slate-400">Choisissez les options proposées à vos clients sur les liens de paiement et le checkout.</p>
       </div>
 
+      <CardSetup />
       {error && <div role="alert" className="mx-5 mt-5 rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-sm text-red-300 sm:mx-6">{error}</div>}
 
       <div className="divide-y divide-white/10">

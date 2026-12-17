@@ -357,12 +357,12 @@ export async function processPayment(formData: FormData) {
     }
     if (isInternational) {
       await supabaseAdmin.from('payments').update({
-        provider: 'paypal',
+        provider: paymentSource==='paypal'?'paypal':'carte',
         payment_method: paymentSource,
         payment_source: paymentSource,
         metadata: {
           ...(payment.metadata || {}),
-          payment_processor: 'paypal',
+          payment_processor: paymentSource==='paypal'?'paypal':'stripe',
           payment_source: paymentSource,
           customer_name: customerName,
           customer_email: customerEmail,

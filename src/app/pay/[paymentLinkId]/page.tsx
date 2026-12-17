@@ -100,6 +100,12 @@ export default async function PublicPaymentPage({
   ]);
   const isShopifyLink = link.metadata?.source === 'shopify';
   const allowCardPayment = usdAccount.isActive && !isShopifyLink;
+  const {stripeMode}=await import('@/lib/server/payments/stripe')
+  if(stripeMode()!==link.environment){
+    paymentMethods.enabled.card=false
+    paymentMethods.enabled.apple_pay=false
+    paymentMethods.enabled.google_pay=false
+  }
   let paymentsBlocked = false;
   let quotaError: string | undefined;
   try {

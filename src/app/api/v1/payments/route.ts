@@ -24,7 +24,7 @@ import { canCreatePayment } from "@/lib/server/access";
 import { getPublicApiCorsHeaders } from "@/lib/http/api-cors";
 import { PayPalService } from "@/lib/server/payments/paypal";
 import { convertPaymentAmountToUsd } from "@/lib/nowpayments";
-import { isMerchantPaymentMethodEnabled } from "@/lib/server/payments/merchant-payment-methods";
+import { getMerchantPaymentMethodState, isMerchantPaymentMethodEnabled } from "@/lib/server/payments/merchant-payment-methods";
 
 export async function OPTIONS(request: NextRequest) {
   const corsHeaders = getPublicApiCorsHeaders(request.headers.get('origin'));
@@ -155,7 +155,14 @@ export async function POST(request: NextRequest) {
           ? 'natcash'
         : 'kobara';
 
-    if (!await isMerchantPaymentMethodEnabled(merchantId, rawProvider)) {
+    let availableMethods:string[]|undefined
+    if(isCard){
+      const {stripeMode}=await import('@/lib/server/payments/stripe')
+      const {enabled}=await getMerchantPaymentMethodState(merchantId)
+      availableMethods=(['card','apple_pay','google_pay','paypal'] as const)
+        .filter(key=>enabled[key]&&(key==='paypal'||stripeMode()===environment))
+    }
+    if (availableMethods?!availableMethods.includes(rawProvider==='carte'?'card':rawProvider):!await isMerchantPaymentMethodEnabled(merchantId, rawProvider)) {
       return NextResponse.json({
         status: 'error',
         error: 'payment_method_not_enabled',
@@ -519,6 +526,7 @@ export async function POST(request: NextRequest) {
         provider,
         invoice_id: null,
         checkout_url: paymentUrl,
+        ...(availableMethods?{available_methods:availableMethods}:{}),
         url: paymentUrl,
         payment_url: paymentUrl,
         paymentUrl: paymentUrl,

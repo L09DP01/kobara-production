@@ -61,6 +61,7 @@ async function processUnifiedCheckoutInternal(formData: FormData) {
     throw new Error("Paiement invalide");
   }
 
+  if(payment.stripe_locked || provider==='carte'||provider==='paypal')throw Error('Utilisez le formulaire sécurisé.')
   if (payment.status !== 'pending') {
     throw new Error("Ce paiement n'est plus en attente");
   }

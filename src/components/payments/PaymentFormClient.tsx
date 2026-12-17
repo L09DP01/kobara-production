@@ -5,6 +5,7 @@ import { Lock, ChevronDown, AlertCircle, ShieldCheck, Coins } from "lucide-react
 import { PaymentProviderConfig } from "@/types/payment-provider";
 import { getNatcashProcessor, normalizePaymAmount } from "@/lib/payment-routing";
 import { PayPalExpandedCheckout, type PayPalCheckoutMethod } from "@/app/pay/checkout/[paymentId]/PayPalExpandedCheckout";
+import {StripeCheckout} from './StripeCheckout';
 import { PaymentBrandMarks } from "@/components/payments/PaymentBrandMarks";
 import type { MerchantPaymentMethodMap } from '@/lib/server/payments/merchant-payment-methods';
 
@@ -321,7 +322,7 @@ export default function PaymentFormClient({
             </label>
             {selectedMethod === 'card' && internationalPaymentId && internationalMethod === 'card' && (
               <div className="rounded-lg border border-orange-500/30 bg-[#0A1120] p-4 lg:col-span-2 lg:p-6">
-                <PayPalExpandedCheckout paymentId={internationalPaymentId} selectedMethod="card" customerName={customerName} customerEmail={customerEmail} onEligibilityChange={handleInternationalEligibility} onError={setClientError} />
+                <StripeCheckout paymentId={internationalPaymentId} method="card" />
               </div>
             )}
             </>
@@ -483,7 +484,7 @@ export default function PaymentFormClient({
             </label>
             {selectedMethod === 'apple_google_pay' && internationalPaymentId && internationalMethod && (
               <div className="rounded-lg border border-orange-500/30 bg-[#0A1120] p-4 lg:col-span-2 lg:p-6">
-                <PayPalExpandedCheckout paymentId={internationalPaymentId} selectedMethod={internationalMethod} customerName={customerName} customerEmail={customerEmail} onEligibilityChange={handleInternationalEligibility} onError={setClientError} />
+                <StripeCheckout paymentId={internationalPaymentId} method={internationalMethod} />
               </div>
             )}
             </>

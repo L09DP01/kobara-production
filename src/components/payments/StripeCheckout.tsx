@@ -1,0 +1,81 @@
+'use client'
+import {useEffect,useRef,useState} from 'react'
+import {loadStripe,type StripePaymentElement,type StripeExpressCheckoutElement} from '@stripe/stripe-js'
+import {createPortal} from 'react-dom'
+
+export function StripeCheckout({paymentId,method}:{paymentId:string;method:string}){
+  const [open,setOpen]=useState(false)
+  const [message,setMessage]=useState('')
+  const [label,setLabel]=useState('')
+  const [busy,setBusy]=useState(false)
+  const dialog=useRef<HTMLDialogElement>(null)
+  const fields=useRef<HTMLDivElement>(null)
+  const confirm=useRef<()=>Promise<void>>(undefined)
+  const name=method==='card'?'Carte bancaire':method==='apple_pay'?'Apple Pay':'Google Pay'
+  useEffect(()=>{
+    if(!open)return
+    dialog.current?.showModal()
+    let stopped=false
+    let element:StripePaymentElement|StripeExpressCheckoutElement|undefined
+    const request=async(expected?:number)=>{
+      const res=await fetch('/api/payments/stripe',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({paymentId,method,quote:expected===undefined,expected})})
+      if(!res.ok)throw Error('Paiement indisponible. Vérifiez le statut de la commande.')
+      return res.json()
+    }
+    async function setup(){
+      const {pk,amount,mode}=await request()
+      const stripe=await loadStripe(pk,{locale:'fr'})
+      if(stopped||!fields.current)return
+      if(!stripe)throw Error('Stripe indisponible')
+      const elements=stripe.elements({mode:'payment',currency:'usd',amount,allowedPaymentMethodTypes:['card'],appearance:{theme:'night'}})
+      setLabel((mode==='test'?'TEST · ':'')+(amount/100).toFixed(2)+' USD')
+      let sending=false
+      const pay=async()=>{
+        if(sending||stopped)return
+        sending=true;setBusy(true);setMessage('')
+        try{
+          const submitted=await elements.submit()
+          if(submitted.error)throw Error(submitted.error.message)
+          const {clientSecret}=await request(amount)
+          const back=new URL('/checkout/'+paymentId,location.origin)
+          if(location.hostname==='localhost'||location.hostname==='127.0.0.1')back.pathname='/pay'+back.pathname
+          back.searchParams.set('stripe_return','1')
+          const result=await stripe.confirmPayment({elements,clientSecret,confirmParams:{return_url:back.href},redirect:'if_required'})
+          if(result.error)throw Error(result.error.message)
+          location.assign(back.href)
+        }catch(e){setMessage(e instanceof Error?e.message:'Vérification nécessaire.');sending=false;setBusy(false)}
+      }
+      confirm.current=pay
+      if(method==='card'){
+        element=elements.create('payment',{wallets:{applePay:'never',googlePay:'never',link:'never'}})
+      }else{
+        const wallet=method==='apple_pay'?'applePay':'googlePay'
+        element=elements.create('expressCheckout',{paymentMethods:{applePay:wallet==='applePay'?'auto':'never',googlePay:wallet==='googlePay'?'auto':'never',link:'never',paypal:'never',amazonPay:'never',klarna:'never'}})
+        element.on('ready',e=>{if(!e.availablePaymentMethods?.[wallet])setMessage('Portefeuille indisponible sur ce navigateur.')})
+        element.on('confirm',pay)
+      }
+      element.mount(fields.current)
+    }
+    setup().catch(e=>{if(!stopped)setMessage(e.message)})
+    return ()=>{stopped=true;element?.destroy();confirm.current=undefined}
+  },[open,method,paymentId])
+  const style='w-full rounded-lg bg-orange-500 p-3 font-semibold text-black disabled:opacity-50'
+  return <><button type="button" className={style} onClick={()=>{setLabel('');setMessage('');setOpen(true)}}>Continuer avec {name}</button>
+  {open&&createPortal(<dialog ref={dialog} aria-label={name} onCancel={e=>{if(busy)e.preventDefault()}} onClose={()=>setOpen(false)} className="m-auto w-[94%] max-w-md space-y-5 rounded-lg bg-[#101827] p-6 text-white backdrop:bg-black/70">
+    <button type="button" className="float-right" disabled={busy} onClick={()=>dialog.current?.close()}>Fermer</button>
+    <h2 className="font-bold">{name}</h2><p>{label||'Connexion sécurisée…'}</p>
+    <div ref={fields}/>
+    {message&&<p role="alert" className="text-red-300">{message}</p>}
+    {method==='card'&&<button type="button" disabled={busy||!label} className={style} onClick={()=>confirm.current?.()}>{busy?'Vérification…':'Payer '+label}</button>}
+  </dialog>,document.body)}</>
+}
+
+export function StripePending(){
+  useEffect(()=>{
+    history.replaceState(null,'',location.pathname+'?stripe_return=1')
+    const timer=setTimeout(()=>location.reload(),4000)
+    return()=>clearTimeout(timer)
+  },[])
+  return <p role="status" className="p-10 text-center">Confirmation bancaire en cours. Ne payez pas une deuxième fois.</p>
+}

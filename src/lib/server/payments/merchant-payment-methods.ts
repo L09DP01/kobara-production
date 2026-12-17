@@ -66,14 +66,17 @@ export async function getMerchantPaymentMethodState(merchantId: string): Promise
   ]);
 
   const configured = normalizeMerchantPaymentMethods(settings?.settings_json);
-  const internationalEligible = merchant?.paypal_enabled === true && merchant?.has_usd_account === true;
+  const {PayPalService}=await import('./paypal')
+  const internationalEligible=(await PayPalService.getMerchantUsdAccountState({id:merchantId})).isActive
+  const {stripeMode,approvedCardAccount}=await import('./stripe')
+  const cards=internationalEligible && !!stripeMode() && !!await approvedCardAccount(merchantId).catch(()=>null)
   const eligible: MerchantPaymentMethodMap = {
     moncash: true,
     natcash: true,
-    card: internationalEligible,
+    card: cards,
     paypal: internationalEligible,
-    apple_pay: internationalEligible,
-    google_pay: internationalEligible,
+    apple_pay: cards,
+    google_pay: cards,
     crypto: merchant?.has_usd_account === true && isNowPaymentsConfigured(),
   };
   const enabled = MERCHANT_PAYMENT_METHODS.reduce((result, method) => {

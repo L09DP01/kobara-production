@@ -10,6 +10,19 @@ import rehypeSlug from 'rehype-slug';
 import { Check, Copy, Home, LayoutDashboard, Menu, Terminal, X } from 'lucide-react';
 
 import { DocsAIAssistant } from '@/components/docs/DocsAIAssistant';
+import {PaymentBrandMarks,type PaymentBrand} from '@/components/payments/PaymentBrandMarks';
+
+function CheckoutPreview(){
+  const [method,select]=useState<PaymentBrand>('card')
+  const options={card:'Carte bancaire',apple_pay:'Apple Pay',google_pay:'Google Pay',paypal:'PayPal'}
+  return <section aria-label="Aperçu du widget" className="mb-6 grid max-w-lg gap-2">
+    {(Object.keys(options) as PaymentBrand[]).map(key=><button type="button" key={key} aria-pressed={key===method}
+      onClick={()=>select(key)} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-transparent bg-white p-3 text-sm font-semibold text-slate-900 aria-pressed:border-orange-500">
+      {options[key]}<PaymentBrandMarks method={key}/>
+    </button>)}
+    <output className="break-all text-sm text-slate-300">Aperçu : pay.kobara.app/checkout/…?method={method}</output>
+  </section>
+}
 
 export function DocsClient({
   isAuthenticated,
@@ -204,7 +217,7 @@ export function DocsClient({
             rehypePlugins={[rehypeSlug]}
             components={{
               h1: ({node, ...props}: any) => <h1 className="text-4xl sm:text-5xl font-black mt-10 mb-6 tracking-tighter text-white scroll-mt-28" {...props} />,
-              h2: ({node, ...props}: any) => <h2 className="text-2xl sm:text-3xl font-bold mt-16 mb-6 scroll-mt-28 border-b border-[#1E2A38] pb-4 text-white" {...props} />,
+              h2: ({node, ...props}: any) => <><h2 className="text-2xl sm:text-3xl font-bold mt-16 mb-6 scroll-mt-28 border-b border-[#1E2A38] pb-4 text-white" {...props} />{currentSlug==='payments'&&props.id==='widget-de-paiement'&&<CheckoutPreview/>}</>,
               h3: ({node, ...props}: any) => <h3 className="text-xl font-bold mt-10 mb-4 scroll-mt-28 text-white" {...props} />,
               h4: ({node, ...props}: any) => <h4 className="text-lg font-semibold mt-8 mb-3 scroll-mt-28 text-white" {...props} />,
               p: ({node, ...props}: any) => <p className="text-[#AAB3C2] text-[16px] mb-5 leading-relaxed font-medium" {...props} />,

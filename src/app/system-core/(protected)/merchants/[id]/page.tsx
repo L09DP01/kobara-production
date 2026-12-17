@@ -4,6 +4,28 @@ import { ArrowLeft, Ban, CheckCircle2, ShieldAlert, Store, Activity, CreditCard,
 import { getMerchantSubscriptionEntitlement, syncSubscriptionLifecycle } from '@/lib/server/plans';
 import { requireAdmin } from '@/lib/auth/require-admin';
 import { MerchantPayPalToggle } from './MerchantPayPalToggle';
+import {cardAccount} from '@/lib/server/payments/stripe';
+import {reviewCards} from '@/app/dashboard/settings/cards';
+import {revalidatePath as refreshMerchant} from 'next/cache';
+
+async function CardReview({id}:{id:string}){
+  const state=await cardAccount(id).catch(()=>null)
+  if(!state?.p?.accepted)return null
+  const {p,revision,mode}=state
+  const decision=p.status==='pending'?'approve':'suspend'
+  return <form className="space-y-2 break-words py-3 text-sm" action={async()=>{
+    'use server'
+    await reviewCards(id,revision,mode,decision)
+    refreshMerchant('/system-core/merchants/'+id)
+  }}>
+    <strong>Kobara Payments · {mode} · {p.status}</strong>
+    <p>{p.country} · {p.mode} · {p.shop}</p><p>{p.activity}</p>
+    <p>Conditions {p.accepted.version} · {p.progress.length} sections validées</p>
+    {p.status!=='suspended'&&<button disabled={p.mode==='connect'&&!p.ready} className="rounded bg-orange-500 p-2 text-black disabled:opacity-40">
+      {decision==='approve'?'Pays et activité vérifiés : approuver':'Suspendre les cartes'}
+    </button>}
+  </form>
+}
 import { setMerchantAccountSuspended } from './actions';
 import { getPaymentProviderConfig } from '@/lib/server/payments/gateway';
 
@@ -266,6 +288,7 @@ export default async function AdminMerchantDetailPage(props: { params: Promise<{
                       : 'Le service international global est arrêté et ce marchand ne possède pas d’autorisation individuelle.'}
                   </p>
                 )}
+                <CardReview id={id}/>
                 <MerchantPayPalToggle
                   merchantId={id}
                   initialEnabled={isPayPalEnabledForMerchant}

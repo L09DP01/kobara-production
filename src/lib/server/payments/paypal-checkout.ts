@@ -42,9 +42,13 @@ export async function createPayPalOrderForPayment(
   payer?: { name?: string; email?: string },
 ) {
   const payment = await getPayPalCheckoutPayment(paymentId);
+  const {isMerchantPaymentMethodEnabled}=await import('./merchant-payment-methods')
+  if(requestedMethod!=='paypal'||payment.stripe_locked||!await isMerchantPaymentMethodEnabled(payment.merchant_id,'paypal')){
+    throw new Error('PayPal indisponible.')
+  }
   const supabase = createAdminClient();
   const config = await getPaymentProviderConfig();
-  const amountUsd = PayPalService.convertHtgToUsd(Number(payment.amount), config.paypal_htg_per_usd);
+  const amountUsd = payment.currency==='USD'?Number(payment.amount):PayPalService.convertHtgToUsd(Number(payment.amount), config.paypal_htg_per_usd);
   const fee = PayPalService.calculateFees(
     amountUsd,
     config.paypal_fee_percent,
