@@ -322,7 +322,7 @@ export default function PaymentFormClient({
             </label>
             {selectedMethod === 'card' && internationalPaymentId && internationalMethod === 'card' && (
               <div className="rounded-lg border border-orange-500/30 bg-[#0A1120] p-4 lg:col-span-2 lg:p-6">
-                <StripeCheckout paymentId={internationalPaymentId} method="card" />
+                <StripeCheckout key={internationalPaymentId} paymentId={internationalPaymentId} method="card" openOnMount />
               </div>
             )}
             </>
@@ -484,7 +484,7 @@ export default function PaymentFormClient({
             </label>
             {selectedMethod === 'apple_google_pay' && internationalPaymentId && internationalMethod && (
               <div className="rounded-lg border border-orange-500/30 bg-[#0A1120] p-4 lg:col-span-2 lg:p-6">
-                <StripeCheckout paymentId={internationalPaymentId} method={internationalMethod} />
+                <StripeCheckout key={internationalPaymentId} paymentId={internationalPaymentId} method={internationalMethod} openOnMount />
               </div>
             )}
             </>

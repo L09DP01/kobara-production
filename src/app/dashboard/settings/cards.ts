@@ -2,9 +2,7 @@
 import {getCurrentUserAndMerchant} from '@/utils/supabase/auth-helper'
 import {createAdminClient} from '@/utils/supabase/admin'
 import {requireAdmin} from '@/lib/auth/require-admin'
-import {createPaymReference} from '@/lib/payment-routing'
-import {getMerchantPaymentMethodState} from '@/lib/server/payments/merchant-payment-methods'
-import {headers} from 'next/headers'
+import {revalidatePath} from 'next/cache'
 import {cardAccount,stripeClient,stripeMode} from '@/lib/server/payments/stripe'
 import {profile,step,submit,approve,terms,version} from '@/lib/card-consent.mjs'
 
@@ -26,19 +24,7 @@ export async function configureCards(action:string='state',data:Record<string,un
   const p=current.p??profile(country)
   let url=''
   try{
-    if(action==='test'){
-      if(mode!=='test'||stripeClient().mode!=='test')throw Error()
-      const {enabled}=await getMerchantPaymentMethodState(id)
-      if(!enabled.card&&!enabled.apple_pay&&!enabled.google_pay)return {error:'Activez la carte ou un portefeuille dans les moyens de paiement.'}
-      const {data:payment,error}=await createAdminClient().from('payments').insert({
-        merchant_id:id,environment:'test',amount:10,currency:'USD',fee_amount:1.15,net_amount:8.85,
-        provider:'carte',payment_method:'carte',status:'pending',kobara_reference:createPaymReference('KOB'),
-        expires_at:new Date(Date.now()+600000).toISOString(),metadata:{stripe_dashboard_test:true}
-      }).select('id').single()
-      if(error||!payment)throw Error()
-      const host=(await headers()).get('host')||''
-      url=(/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)?'/pay':'https://pay.kobara.app')+'/checkout/'+payment.id
-    }else if(action==='start'||action==='read')step(p,{...data,action})
+    if(action==='start'||action==='read')step(p,{...data,action})
     else if(action==='submit'){
       if(typeof data.shop!=='string'||data.shop.length>500||typeof data.activity!=='string'||data.activity.length>1500)throw Error()
       submit(p,data)
@@ -54,7 +40,8 @@ export async function configureCards(action:string='state',data:Record<string,un
         url=(await stripe.accountLinks.create({account:p.account,type:'account_onboarding',refresh_url:back,return_url:back})).url
       }
     }else if(action!=='state')throw Error()
-    if(action!=='state'&&action!=='test')await persist(id,mode,revision,p)
+    if(action!=='state')await persist(id,mode,revision,p)
+    if(action==='submit'||action==='connect')revalidatePath('/system-core','layout')
     return {status:String(p.status),index:Number(p.progress.length),country,version,mode,url,
       connect:p.mode==='connect'&&!p.ready,sections:terms.map(row=>row.slice(0,3).map(String))}
   }catch{
@@ -73,4 +60,5 @@ export async function reviewCards(id:string,revision:number,mode:string,decision
   p.reviewedBy=admin.user.id
   p.reviewedAt=new Date().toISOString()
   await persist(id,mode,revision,p)
+  revalidatePath('/system-core','layout')
 }

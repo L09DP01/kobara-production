@@ -137,6 +137,10 @@ export async function processPayment(formData: FormData) {
   }
 
   if (isInternational) {
+    if(paymentSource!=='paypal'){
+      const {stripeMode}=await import('@/lib/server/payments/stripe')
+      if(stripeMode()!==linkInfo.environment)throw Error('Paiement par carte indisponible.')
+    }
     const { data: merchant } = await supabaseAdmin
       .from('merchants')
       .select('id, paypal_enabled, has_usd_account')
@@ -291,9 +295,9 @@ export async function processPayment(formData: FormData) {
         net_amount: netAmount,
         currency: 'HTG',
         status: 'pending',
-        provider,
-        payment_method: provider,
-        payment_source: isCrypto ? 'crypto' : undefined,
+        provider: isInternational && paymentSource!=='paypal'?'carte':provider,
+        payment_method: isInternational?paymentSource:provider,
+        payment_source: isInternational?paymentSource:isCrypto ? 'crypto' : undefined,
         amount_usd: amountUsd,
         fee_amount_usd: feeAmountUsd,
         net_amount_usd: netAmountUsd,
@@ -304,6 +308,7 @@ export async function processPayment(formData: FormData) {
           customer_name: customerName,
           customer_email: customerEmail,
           customer_phone: customerPhone,
+          ...(isInternational?{payment_processor:paymentSource==='paypal'?'paypal':'stripe',payment_source:paymentSource}:{}),
           ...(isCrypto ? {
             payment_processor: 'nowpayments',
             htg_per_usd: paymentProviderConfig.paypal_htg_per_usd,
@@ -356,27 +361,10 @@ export async function processPayment(formData: FormData) {
       }
     }
     if (isInternational) {
-      await supabaseAdmin.from('payments').update({
-        provider: paymentSource==='paypal'?'paypal':'carte',
-        payment_method: paymentSource,
-        payment_source: paymentSource,
-        metadata: {
-          ...(payment.metadata || {}),
-          payment_processor: paymentSource==='paypal'?'paypal':'stripe',
-          payment_source: paymentSource,
-          customer_name: customerName,
-          customer_email: customerEmail,
-          customer_phone: customerPhone,
-        },
-      }).eq('id', payment.id).eq('status', 'pending');
-
       const { notifyPaymentCreated } = await import('@/lib/server/notifications');
       const { data: merchant } = await supabaseAdmin.from('merchants').select('email').eq('id', merchantId).single();
       if (merchant?.email) await notifyPaymentCreated(merchantId, merchant.email, grossAmount, 'HTG', payment.id);
-      return {
-        paymentId: payment.id,
-        paymentMethod: paymentSource,
-      };
+      return {paymentId:payment.id,paymentMethod:paymentSource}
     }
 
     const gatewayRes = await createPaymentGateway({

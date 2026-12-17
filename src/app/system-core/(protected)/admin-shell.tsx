@@ -32,7 +32,7 @@ import {
   ScrollText
 } from "lucide-react";
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export function AdminShell({ children, usdPending }: { children: React.ReactNode; usdPending: number|null }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
@@ -47,6 +47,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     { name: "PAYMENT PROVIDERS", href: "/system-core/payment-provider", icon: Layers },
     { name: "TREASURY", href: "/system-core/treasury", icon: Landmark },
     { name: "MERCHANTS", href: "/system-core/merchants", icon: Users },
+    ...(usdPending===null?[]:[{name:'Demandes USD',href:'/system-core/usd-requests',icon:Banknote}]),
     { name: "KYC REVIEW", href: "/system-core/kyc", icon: ShieldAlert },
     { name: "TRANSACTIONS", href: "/system-core/transactions", icon: CreditCard },
     { name: "BUSINESS REQUESTS", href: "/system-core/business-requests", icon: BriefcaseBusiness },
@@ -119,6 +120,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 >
                   <Icon className="w-4 h-4" />
                   {item.name}
+                  {item.href==='/system-core/usd-requests'&&<span className="ml-auto rounded bg-amber-400/15 px-2 text-xs text-amber-300" aria-label="Demandes en attente">{usdPending===-1?'?':usdPending}</span>}
                 </Link>
                 {activeGroup?.href === item.href && (
                   <ul aria-label={activeGroup.label} className="ml-5 space-y-1 border-l border-slate-700 pl-2">

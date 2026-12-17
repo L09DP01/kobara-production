@@ -34,7 +34,6 @@ export function CardSetup(){
   return <div className="space-y-3 border-t border-white/10 p-5 text-sm text-white">
     <h3 className="font-bold">Kobara Payments · {s.country} · {s.mode==='test'?'Test':'Production'}</h3>
     <p>Carte et portefeuilles via Stripe · 3,5 % + 0,80 USD</p>
-    {s.mode==='test'&&s.status==='approved'&&<button type="button" disabled={busy} className={btn} onClick={()=>run('test')}>Tester le checkout · 10 USD</button>}
     {s.status==='draft' ? section ? <>
       <progress value={s.index} max={s.sections.length}/> {s.index}/{s.sections.length} sections validées
       <div><button type="button" className={btn} disabled={busy} onClick={()=>run('start')}>Lire les conditions</button></div>

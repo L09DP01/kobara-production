@@ -190,7 +190,7 @@ export default async function UnifiedCheckoutPage({
             config={providerConfig}
             allowCardPayment={allowCardPayment}
             amountHtg={Number(payment.amount)}
-            initialMethod={resolvedSearchParams.method}
+            initialMethod={resolvedSearchParams.method||payment.payment_source}
             defaultName={payment.metadata?.customer_name || payment.metadata?.name || ''}
             defaultEmail={payment.metadata?.customer_email || payment.metadata?.email || ''}
             defaultPhone={payment.metadata?.phone || payment.metadata?.customer_phone || ''}

@@ -3,8 +3,8 @@ import {useEffect,useRef,useState} from 'react'
 import {loadStripe,type StripePaymentElement,type StripeExpressCheckoutElement} from '@stripe/stripe-js'
 import {createPortal} from 'react-dom'
 
-export function StripeCheckout({paymentId,method}:{paymentId:string;method:string}){
-  const [open,setOpen]=useState(false)
+export function StripeCheckout({paymentId,method,openOnMount=false}:{paymentId:string;method:string;openOnMount?:boolean}){
+  const [open,setOpen]=useState(openOnMount)
   const [message,setMessage]=useState('')
   const [label,setLabel]=useState('')
   const [busy,setBusy]=useState(false)
