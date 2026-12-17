@@ -56,13 +56,17 @@ export function PaymentMethodsSettings({ initialState }: { initialState: Merchan
       </div>
 
       <CardSetup />
+      {state.marketplacePending && <p role="status" className="mx-5 mb-4 text-sm text-amber-300">
+        Autorisation Stripe Marketplace en attente côté Kobara. Vos choix seront enregistrés. Les moyens sélectionnés apparaîtront automatiquement au checkout après activation en production.
+      </p>}
       {error && <div role="alert" className="mx-5 mt-5 rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-sm text-red-300 sm:mx-6">{error}</div>}
 
       <div className="divide-y divide-white/10">
         {METHODS.map((method) => {
           const Icon = method.icon;
           const eligible = state.eligible[method.id];
-          const checked = state.enabled[method.id];
+          const pending = state.marketplacePending && ['card', 'apple_pay', 'google_pay'].includes(method.id);
+          const checked = pending ? state.configured[method.id] : state.enabled[method.id];
           const updating = isUpdating && pendingMethod === method.id;
           return (
             <div key={method.id} className="flex min-h-20 items-center gap-3 px-5 py-4 sm:px-6">
@@ -72,14 +76,14 @@ export function PaymentMethodsSettings({ initialState }: { initialState: Merchan
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-sm font-bold text-white">{method.name}</h3>
-                  {!eligible && <span className="rounded bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-500">Configuration requise</span>}
+                  {!eligible && <span className="rounded bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-400">{pending ? 'En attente' : 'Configuration requise'}</span>}
                 </div>
                 <p className="mt-0.5 text-xs text-slate-400">{method.description}</p>
               </div>
               <Switch.Root
                 checked={checked}
                 aria-label={`${checked ? 'Désactiver' : 'Activer'} ${method.name}`}
-                disabled={!eligible || updating}
+                disabled={(!eligible && !pending) || updating}
                 onCheckedChange={() => void toggle(method.id)}
                 className="group relative h-6 w-11 shrink-0 rounded-full border border-white/10 bg-slate-700 p-0.5 outline-none transition-colors duration-150 data-[state=checked]:border-emerald-400/40 data-[state=checked]:bg-emerald-500 focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111C2C] disabled:cursor-not-allowed disabled:opacity-40"
               >

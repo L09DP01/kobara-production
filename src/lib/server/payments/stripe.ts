@@ -37,11 +37,13 @@ export async function cardAccount(id:string){
   if(p && p.country!==country)throw Error('Pays à revérifier')
   return {mode,country,p,revision:account.data?.revision}
 }
+export class MarketplacePendingError extends Error {}
 export async function approvedCardAccount(id:string){
   const {p,mode}=await cardAccount(id)
   if(p?.status!=='approved'||p.accepted?.version!==version || !p.reviewedBy)throw Error('Activation requise')
   if(p.mode==='connect'){
     if(p.country!=='US'||!p.account||!p.ready)throw Error('Connexion requise')
-  }else if(p.mode!=='kobara'||(mode==='live' && env('STRIPE_MARKETPLACE_APPROVED')!=='true'))throw Error('Autorisation marketplace requise')
+  }else if(p.mode!=='kobara')throw Error('Activation requise')
+  else if(mode==='live' && env('STRIPE_MARKETPLACE_APPROVED')!=='true')throw new MarketplacePendingError('Autorisation marketplace requise')
   return p
 }

@@ -39,7 +39,8 @@ export async function updatePaymentMethodSetting(method: MerchantPaymentMethod, 
     }
 
     const currentState = await getMerchantPaymentMethodState(merchant.id);
-    if (enabled && !currentState.eligible[method]) {
+    const preferenceOnly = currentState.marketplacePending && ['card', 'apple_pay', 'google_pay'].includes(method);
+    if (enabled && !currentState.eligible[method] && !preferenceOnly) {
       return { ok: false as const, error: 'Ce moyen de paiement nécessite une configuration supplémentaire avant son activation.' };
     }
 

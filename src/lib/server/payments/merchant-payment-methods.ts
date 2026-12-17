@@ -25,6 +25,7 @@ export const DEFAULT_MERCHANT_PAYMENT_METHODS: MerchantPaymentMethodMap = {
 };
 
 export interface MerchantPaymentMethodState {
+  marketplacePending?: boolean;
   configured: MerchantPaymentMethodMap;
   eligible: MerchantPaymentMethodMap;
   enabled: MerchantPaymentMethodMap;
@@ -68,8 +69,12 @@ export async function getMerchantPaymentMethodState(merchantId: string): Promise
   const configured = normalizeMerchantPaymentMethods(settings?.settings_json);
   const {PayPalService}=await import('./paypal')
   const internationalEligible=(await PayPalService.getMerchantUsdAccountState({id:merchantId})).isActive
-  const {stripeMode,approvedCardAccount}=await import('./stripe')
-  const cards=internationalEligible && !!stripeMode() && !!await approvedCardAccount(merchantId).catch(()=>null)
+  const {stripeMode,approvedCardAccount,MarketplacePendingError}=await import('./stripe')
+  let marketplacePending = false;
+  const cards=internationalEligible && !!stripeMode() && !!await approvedCardAccount(merchantId).catch(error => {
+    marketplacePending = error instanceof MarketplacePendingError;
+    return null;
+  })
   const eligible: MerchantPaymentMethodMap = {
     moncash: true,
     natcash: true,
@@ -84,7 +89,7 @@ export async function getMerchantPaymentMethodState(merchantId: string): Promise
     return result;
   }, { ...DEFAULT_MERCHANT_PAYMENT_METHODS });
 
-  return { configured, eligible, enabled };
+  return { configured, eligible, enabled, marketplacePending };
 }
 
 export async function isMerchantPaymentMethodEnabled(merchantId: string, provider: string) {
