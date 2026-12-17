@@ -35,6 +35,7 @@ export default function PaymentFormClient({
   providerConfig,
   transactionFeePercent,
   allowCardPayment = false,
+  stripePreview,
   allowCryptoPayment = false,
   enabledPaymentMethods,
   paymentsBlocked = false,
@@ -45,6 +46,7 @@ export default function PaymentFormClient({
   providerConfig: PaymentProviderConfig,
   transactionFeePercent: number,
   allowCardPayment?: boolean,
+  stripePreview?: MerchantPaymentMethodMap,
   allowCryptoPayment?: boolean,
   enabledPaymentMethods: MerchantPaymentMethodMap,
   paymentsBlocked?: boolean,
@@ -292,6 +294,17 @@ export default function PaymentFormClient({
         </h3>
 
         <div className="grid gap-3 lg:grid-cols-2">
+          {stripePreview && (['card', isAppleDevice ? 'apple_pay' : 'google_pay'] as const).map(method =>
+            stripePreview[method] && (
+              <button key={method} type="button" disabled className="flex items-center justify-between gap-2 rounded-xl border border-slate-700 p-4 text-left text-slate-300">
+                <span className="text-sm font-bold">
+                  {method === 'card' ? 'Carte bancaire' : method === 'apple_pay' ? 'Apple Pay' : 'Google Pay'}
+                  <span className="block text-xs font-normal text-slate-400">Test uniquement · Indisponible sur ce lien réel</span>
+                </span>
+                <PaymentBrandMarks method={method} />
+              </button>
+            )
+          )}
           {/* 1. CARTE BANCAIRE (DÉBIT / CRÉDIT) */}
           {cardAvailable && (
             <>

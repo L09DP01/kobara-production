@@ -101,7 +101,11 @@ export default async function PublicPaymentPage({
   const isShopifyLink = link.metadata?.source === 'shopify';
   const allowCardPayment = usdAccount.isActive && !isShopifyLink;
   const {stripeMode}=await import('@/lib/server/payments/stripe')
-  if(stripeMode()!==link.environment){
+  const mode = stripeMode();
+  const stripePreview = allowCardPayment && mode === 'test' && link.environment === 'live'
+    ? { ...paymentMethods.enabled }
+    : undefined;
+  if(mode!==link.environment){
     paymentMethods.enabled.card=false
     paymentMethods.enabled.apple_pay=false
     paymentMethods.enabled.google_pay=false
@@ -355,6 +359,7 @@ export default async function PublicPaymentPage({
               providerConfig={providerConfig}
               transactionFeePercent={transactionFeePercent}
               allowCardPayment={allowCardPayment}
+              stripePreview={stripePreview}
               allowCryptoPayment={!isShopifyLink && isNowPaymentsConfigured()}
               enabledPaymentMethods={{ ...paymentMethods.enabled, natcash: paymentMethods.enabled.natcash
                 && !(isShopifyLink && getNatcashProcessor(providerConfig) === 'paym' && !Number.isInteger(Number(link.amount))) }}
