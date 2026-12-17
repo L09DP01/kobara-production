@@ -179,7 +179,12 @@ export async function POST(request: NextRequest) {
         .filter(key=>enabled[key]&&(!requestedMethods||requestedMethods.includes(key))&&
           (['card','apple_pay','google_pay'].includes(key)?stripeMode()===environment:environment==='live'))
     }
-    if (availableMethods?(isCard?!availableMethods.includes(rawProvider==='carte'?'card':rawProvider):!availableMethods.length):!await isMerchantPaymentMethodEnabled(merchantId, rawProvider)) {
+    const cardGroup = rawProvider === 'carte' || rawProvider === 'card';
+    const requestedMethod = (cardGroup || provider==='kobara') ? availableMethods?.[0] : rawProvider;
+    const allowed = availableMethods
+      ? !!requestedMethod && availableMethods.includes(requestedMethod)
+      : await isMerchantPaymentMethodEnabled(merchantId, rawProvider);
+    if (!allowed) {
       return NextResponse.json({
         status: 'error',
         error: 'payment_method_not_enabled',
@@ -394,6 +399,9 @@ export async function POST(request: NextRequest) {
     
     const feeAmount = parseFloat((paymentAmount * feePercent).toFixed(2));
     const netAmount = parseFloat((paymentAmount - feeAmount).toFixed(2));
+    const estimatedAmountUsd = isCard
+      ? Math.round(100 * paymentAmount / (currency==='USD'?1:paymentProviderConfig.paypal_htg_per_usd)) / 100
+      : undefined;
 
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
@@ -437,8 +445,7 @@ export async function POST(request: NextRequest) {
             customer_email: customer?.email || null,
             customer_phone: customer?.phone,
             requested_payment_source: isCard
-              ? (rawProvider === 'apple_pay' || rawProvider === 'google_pay' || rawProvider === 'paypal' ? rawProvider : 'card')
-          : undefined,
+              ? requestedMethod : undefined,
           },
     }).select().single();
 
@@ -505,9 +512,7 @@ export async function POST(request: NextRequest) {
       externalUrl: paymentUrl,
     });
     if (provider === 'carte') {
-      const checkoutMethod = rawProvider === 'apple_pay' || rawProvider === 'google_pay' || rawProvider === 'paypal'
-        ? rawProvider
-        : 'card';
+      const checkoutMethod = requestedMethod;
       paymentUrl += `${paymentUrl.includes('?') ? '&' : '?'}method=${checkoutMethod}`;
     }
 
@@ -526,7 +531,11 @@ export async function POST(request: NextRequest) {
         provider,
         invoice_id: null,
         checkout_url: paymentUrl,
-        ...(availableMethods?{available_methods:availableMethods}:{}),
+        ...(availableMethods ? {
+          available_methods: availableMethods,
+          currency,
+          estimated_amount_usd: estimatedAmountUsd,
+        } : {}),
         url: paymentUrl,
         payment_url: paymentUrl,
         paymentUrl: paymentUrl,

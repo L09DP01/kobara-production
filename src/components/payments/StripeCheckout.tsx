@@ -4,8 +4,44 @@ import {loadStripe,type StripePaymentElement,type StripeExpressCheckoutElement} 
 import {createPortal} from 'react-dom'
 import {PaymentBrandMarks} from './PaymentBrandMarks'
 
+export function useDeviceWallet(enabledPaymentMethods: { apple_pay: boolean; google_pay: boolean }) {
+  const [wallet, setWallet] = useState<'apple_pay' | 'google_pay' | null>(null);
+  useEffect(() => {
+    const apple = (window as Window & { ApplePaySession?: { canMakePayments(): boolean } }).ApplePaySession;
+    try {
+      if (enabledPaymentMethods.apple_pay && apple?.canMakePayments()) {
+        setWallet('apple_pay');
+        return;
+      }
+    } catch { /* Apple Pay unavailable in this context */ }
+    setWallet(enabledPaymentMethods.google_pay && !/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'google_pay' : null);
+  }, [enabledPaymentMethods.apple_pay, enabledPaymentMethods.google_pay]);
+  return wallet;
+}
+
+const checkoutErrors: Record<string,string> = {
+  ORIGIN: 'Ouvrez le lien de paiement directement dans votre navigateur.',
+  CONFIG: 'La configuration Stripe de la boutique est incomplète ou incompatible avec le mode choisi.',
+  EXPIRED: 'Cette commande a expiré. Créez une nouvelle commande depuis la boutique.',
+  SESSION: 'Commande déjà traitée ou indisponible pour ce mode de paiement. Vérifiez son statut.',
+  METHOD: 'Ce moyen de paiement est désactivé pour cette boutique.',
+  MERCHANT: 'Le compte marchand ne peut pas accepter cette carte actuellement.',
+  MARKETPLACE: 'Paiement par carte en attente d’activation sur la plateforme.',
+  CONNECT: 'Le compte Stripe de la boutique est indisponible.',
+  MINIMUM: 'Le montant converti doit atteindre 0,84 USD pour couvrir les frais de carte. Choisissez un autre moyen de paiement.',
+  AMOUNT: 'Montant hors limites pour la carte.',
+  EXCHANGE: 'Conversion indisponible. Réessayez plus tard.',
+  QUOTE_CHANGED: 'Le montant a changé. Fermez et rouvrez cette fenêtre pour vérifier le nouveau montant.',
+  RATE_LIMIT: 'Trop de tentatives. Patientez une minute.',
+  DATABASE: 'Service de commande temporairement indisponible.',
+  LOCK: 'La commande a changé. Vérifiez son statut avant de réessayer.',
+  INTENT: 'Impossible de préparer le paiement Stripe. Vérifiez le statut de la commande.',
+  BIND: 'Vérification de la commande nécessaire. Ne payez pas une deuxième fois.',
+}
+
 export function StripeCheckout({paymentId,method,openOnMount=false}:{paymentId:string;method:string;openOnMount?:boolean}){
-  const [open,setOpen]=useState(openOnMount)
+  const [open,setOpen]=useState(false)
+  useEffect(()=>{if(openOnMount)setOpen(true)},[openOnMount])
   const [message,setMessage]=useState('')
   const [label,setLabel]=useState('')
   const [order,setOrder]=useState('')
@@ -24,18 +60,11 @@ export function StripeCheckout({paymentId,method,openOnMount=false}:{paymentId:s
       const res=await fetch('/api/payments/stripe',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({paymentId,method,quote:expected===undefined,expected})})
       if(!res.ok){
-        if(res.status===429)throw Error('Trop de tentatives. Patientez avant de réessayer.')
-        const details=await res.json().catch(()=>null)
-        switch(details?.stage){
-          case 'configuration': throw Error('Configuration Stripe indisponible. Choisissez un autre moyen de paiement.')
-          case 'merchant': throw Error('Paiement par carte indisponible pour ce marchand.')
-          case 'order': throw Error('Commande expirée ou indisponible. Vérifiez son statut avant de réessayer.')
-          case 'link': throw Error('Lien expiré ou indisponible. Demandez un nouveau lien au marchand.')
-          case 'order_lookup': throw Error('Impossible de consulter la commande. Réessayez plus tard.')
-          case 'amount': throw Error('Montant ou conversion USD indisponible.')
-          case 'request': throw Error('Requête refusée. Rechargez le lien de paiement.')
-          default: throw Error('Confirmation impossible. Vérifiez le statut de la commande avant de réessayer.')
-        }
+        const data = await res.json().catch(()=>null)
+        const code = typeof data?.code==='string' && Object.hasOwn(checkoutErrors,data.code)
+          ? data.code : res.status===429 ? 'RATE_LIMIT' : 'HTTP_'+res.status
+        const trace = typeof data?.trace==='string' && /^[a-f0-9-]{12}$/.test(data.trace) ? ' · '+data.trace : ''
+        throw Error((checkoutErrors[code] || 'La boutique ne peut pas joindre le service de paiement.')+' ('+code+trace+')')
       }
       return res.json()
     }

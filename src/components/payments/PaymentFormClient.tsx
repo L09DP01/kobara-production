@@ -152,6 +152,9 @@ export default function PaymentFormClient({
   return (
     <form
       method="post"
+      onChangeCapture={() => {
+        if (internationalPaymentId) setInternationalPaymentId(null);
+      }}
       onSubmit={handleSubmit}
       className="space-y-5"
     >

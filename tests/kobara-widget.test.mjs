@@ -39,3 +39,14 @@ test('widget: refuse foreign origins, mismatched references and unknown methods'
   assert.throws(()=>render('',false)(root,{...payment,available_methods:['invalid']}))
   assert.equal(root.children.length,0)
 })
+
+test('widget: estimate in HTG, fallback to PayPal, no phantom methods',()=>{
+  const root=node(), mount=render('iPhone',false)
+  const quote={...payment,currency:'HTG',amount:1500,estimated_amount_usd:10.5}
+  mount(root,{...quote,available_methods:['paypal','apple_pay']})
+  const [total,link]=root.children[0].children
+  assert.match(total.textContent,/10\.50 USD/)
+  assert.match(link.href,/method=paypal$/)
+  assert.throws(()=>mount(root,{...quote,available_methods:['apple_pay']}))
+  assert.equal(root.children.length,0)
+})
