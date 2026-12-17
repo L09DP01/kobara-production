@@ -6,11 +6,6 @@ import { BazikService } from '@/lib/server/bazik/bazik.service';
 import { notifyWithdrawalCreated, notifyAdminWithdrawalCreated, notifyWithdrawalSuccess, notifyWithdrawalFailed } from '@/lib/server/notifications';
 import { calculateWithdrawalQuote, getWithdrawalExchangeRate } from '@/lib/withdrawal-currency';
 import { PayPalService } from '@/lib/server/payments/paypal';
-import {
-  createNowPaymentsPayout,
-  isNowPaymentsConfigured,
-  quoteNowPaymentsPayout,
-} from '@/lib/server/payments/nowpayments';
 import { getWithdrawalUserMessage } from '@/lib/withdrawal-error-message';
 import { isWithdrawalAmountAllowed } from '@/lib/merchant-pricing';
 import { isReviewAccount } from '@/lib/review-account';
@@ -26,8 +21,6 @@ export interface ProcessWithdrawalParams {
   idempotencyKey?: string;
   environment?: 'test' | 'live';
   description?: string;
-  cryptoCurrency?: string;
-  cryptoExtraId?: string;
 }
 
 export interface ProcessWithdrawalResult {
@@ -57,8 +50,6 @@ export const WithdrawalService = {
       idempotencyKey,
       environment = 'live',
       description = 'Retrait Kobara',
-      cryptoCurrency,
-      cryptoExtraId,
       requestSource = 'api',
     } = params;
 
@@ -69,7 +60,7 @@ export const WithdrawalService = {
     const normalizedSourceCurrency = sourceCurrency === 'USD' ? 'USD' : 'HTG';
 
     // 1. Validation de la méthode
-    if (!['moncash', 'natcash', 'zelle', 'paypal', 'crypto'].includes(normalizedMethod)) {
+    if (!['moncash', 'natcash', 'zelle', 'paypal'].includes(normalizedMethod)) {
       return { success: false, error: 'Méthode de retrait non supportée.' };
     }
 
@@ -119,8 +110,6 @@ export const WithdrawalService = {
       if (!normalizedReceiver) {
         return { success: false, error: 'Adresse email ou identifiant PayPal requis.' };
       }
-    } else if (normalizedMethod === 'crypto' && !normalizedReceiver) {
-      return { success: false, error: 'Adresse de portefeuille crypto requise.' };
     }
 
     // 4. Le compte source est choisi par le marchand. Le moyen de réception
@@ -135,7 +124,7 @@ export const WithdrawalService = {
         .eq('id', merchantId)
         .maybeSingle();
       const usdAccount = await PayPalService.getMerchantUsdAccountState(merchant);
-      if (!merchant?.has_usd_account || (!usdAccount.isActive && !isNowPaymentsConfigured())) {
+      if (!merchant?.has_usd_account || !usdAccount.isActive) {
         return {
           success: false,
           error: 'Le compte USD est indisponible ou suspendu. Contactez le support Kobara.',
@@ -158,37 +147,18 @@ export const WithdrawalService = {
       return { success: false, error: 'Le montant maximal par retrait est de 75 000 HTG ou son équivalent en USD.', errorCode: 'WITHDRAWAL_TRANSACTION_LIMIT' };
     }
 
-    let cryptoQuote = null;
-    if (normalizedMethod === 'crypto') {
-      if (normalizedSourceCurrency !== 'USD') {
-        return { success: false, error: 'Les retraits crypto utilisent le compte USD.' };
-      }
-      try {
-        cryptoQuote = await quoteNowPaymentsPayout({
-          payoutUsd: amount,
-          currency: cryptoCurrency || '',
-          address: normalizedReceiver,
-          extraId: cryptoExtraId,
-        });
-      } catch (error) {
-        return {
-          success: false,
-          error: getWithdrawalUserMessage(error, { fallback: 'L’estimation du retrait est temporairement indisponible.' }),
-        };
-      }
-    }
 
-    const standardQuote = cryptoQuote ? null : calculateWithdrawalQuote({
+    const standardQuote = calculateWithdrawalQuote({
       amount,
       method: normalizedMethod,
       sourceCurrency: normalizedSourceCurrency,
       exchangeRate,
     });
-    const payoutCurrency = cryptoQuote ? 'USD' : standardQuote!.payoutCurrency;
-    const fees = cryptoQuote ? cryptoQuote.combinedFeeUsd : standardQuote!.fees;
-    const netAmount = cryptoQuote ? cryptoQuote.payoutUsd : standardQuote!.netSourceAmount;
-    const total = cryptoQuote ? cryptoQuote.totalDebitUsd : standardQuote!.grossAmount;
-    const payoutAmount = cryptoQuote ? cryptoQuote.payoutUsd : standardQuote!.payoutAmount;
+    const payoutCurrency = standardQuote.payoutCurrency;
+    const fees = standardQuote.fees;
+    const netAmount = standardQuote.netSourceAmount;
+    const total = standardQuote.grossAmount;
+    const payoutAmount = standardQuote.payoutAmount;
 
     if (payoutCurrency === 'USD' && payoutAmount < 10) {
       return { success: false, error: `Le montant net à recevoir doit être d'au moins 10 USD.` };
@@ -304,65 +274,6 @@ export const WithdrawalService = {
     const withdrawal = prepResult.withdrawal;
     const withdrawalId = withdrawal.id;
 
-    if (normalizedMethod === 'crypto' && cryptoQuote) {
-      await adminClient.from('withdrawals').update({
-        crypto_currency: cryptoQuote.currency,
-        crypto_payout_amount: cryptoQuote.payoutCrypto,
-        crypto_network_fee: cryptoQuote.networkFeeCrypto,
-      }).eq('id', withdrawalId);
-
-      try {
-        const batch = await createNowPaymentsPayout({
-          withdrawalId,
-          address: normalizedReceiver,
-          extraId: cryptoExtraId,
-          quote: cryptoQuote,
-        });
-        const payout = batch.withdrawals[0];
-        await adminClient.from('withdrawals').update({
-          nowpayments_batch_id: batch.id,
-          nowpayments_payout_id: payout?.id || null,
-          bazik_transaction_id: payout?.id || batch.id,
-          provider_response: JSON.parse(JSON.stringify(batch)),
-          status: payout?.status === 'finished' ? 'completed' : 'pending',
-          ...(payout?.status === 'finished' ? { completed_at: new Date().toISOString() } : {}),
-        }).eq('id', withdrawalId);
-
-        return {
-          success: true,
-          status: payout?.status === 'finished' ? 'completed' : 'pending',
-          withdrawal: { ...withdrawal, status: payout?.status === 'finished' ? 'completed' : 'pending' },
-          requiresVerification: batch.requiresVerification,
-        };
-      } catch (error) {
-        const providerError = error as Error & { batchId?: string };
-        console.error('[NOWPayments] Payout failed:', providerError);
-        if (providerError.batchId) {
-          await adminClient.from('withdrawals').update({
-            nowpayments_batch_id: providerError.batchId,
-            provider_response: { error: providerError.message, batch_id: providerError.batchId },
-          }).eq('id', withdrawalId);
-          return {
-            success: false,
-            status: 'pending',
-            requiresVerification: true,
-            withdrawal,
-            error: 'Le retrait a été créé et attend la confirmation du fournisseur.',
-          };
-        }
-        await adminClient.rpc('fail_and_refund_withdrawal', {
-          p_withdrawal_id: withdrawalId,
-          p_reason: providerError.message || 'Échec du retrait crypto',
-          p_provider_response: { error: providerError.message },
-        });
-        return {
-          success: false,
-          status: 'failed',
-          refunded: true,
-          error: getWithdrawalUserMessage(providerError, { refunded: true }),
-        };
-      }
-    }
 
     // 7. Retrait manuel (Zelle ou PayPal ou NatCash sous Bazik)
     if (isUsdOrManual) {

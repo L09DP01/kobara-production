@@ -2,7 +2,19 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import Stripe from 'stripe'
-import {validStripeKeys,cardFee,verifyStripeEvent,matchesPayment} from '../src/lib/stripe-checks.ts'
+import {credentialMode,validStripeKeys,cardFee,verifyStripeEvent,matchesPayment} from '../src/lib/stripe-checks.ts'
+
+test('Stripe: derive environment only from paired keys and validate fee overrides',()=>{
+ for(const mode of ['test','live']){
+   const key='sk_'+mode+'_'+randomUUID()
+   assert.equal(credentialMode(key,'pk_'+mode+'_'+randomUUID()),mode)
+   assert.equal(credentialMode(key,''),null)
+   assert.equal(credentialMode(key,'pk_'+(mode==='live'?'test':'live')+'_'+randomUUID()),null)
+ }
+ assert.equal(cardFee(10000,210,50),260)
+ assert.throws(()=>cardFee(10000,-1,50))
+ assert.throws(()=>cardFee(10000,210,0.5))
+})
 
 test('Stripe: fail closed on mixed keys or missing webhook',()=>{
  const sk='sk_test_'+randomUUID(),pk='pk_test_'+randomUUID(),wh='whsec_'+randomUUID()

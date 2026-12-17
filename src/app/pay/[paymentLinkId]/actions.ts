@@ -13,8 +13,6 @@ import {
 } from "@/lib/payment-routing";
 import { PayPalService } from "@/lib/server/payments/paypal";
 import { canCreatePayment } from "@/lib/server/access";
-import { convertPaymentAmountToUsd } from "@/lib/nowpayments";
-import { isNowPaymentsConfigured } from "@/lib/server/payments/nowpayments";
 import { isMerchantPaymentMethodEnabled } from "@/lib/server/payments/merchant-payment-methods";
 import { canCollectShopifyOrder, matchesShopifyCollectionAmount, shopifyExchangeRate } from '@/lib/shopify-policy';
 import { simulateReviewPayment } from '@/lib/server/shopify-review';
@@ -39,11 +37,10 @@ export async function processPayment(formData: FormData) {
 
   const requestedProvider = (formData.get('provider') as string || 'moncash').toLowerCase();
   const isInternational = ['carte', 'card', 'paypal', 'apple_pay', 'google_pay'].includes(requestedProvider);
-  const isCrypto = requestedProvider === 'crypto';
   const provider = isInternational ? 'paypal' : requestedProvider;
   const paymentSource = requestedProvider === 'carte' ? 'card' : requestedProvider;
 
-  if (provider !== 'moncash' && provider !== 'natcash' && provider !== 'paypal' && provider !== 'crypto') {
+  if (provider !== 'moncash' && provider !== 'natcash' && provider !== 'paypal') {
     throw new Error("Fournisseur de portefeuille inconnu");
   }
 
@@ -84,14 +81,14 @@ export async function processPayment(formData: FormData) {
     const { data: installation } = await supabaseAdmin.from('shopify_installations').select('id')
       .eq('id', order.installation_id).eq('merchant_id', merchantId).eq('status', 'active').maybeSingle();
     if (!installation) throw new Error("La boutique Shopify n'est plus connectée.");
-    if (isInternational || isCrypto) throw new Error("Cette commande Shopify accepte uniquement les paiements locaux en HTG.");
+    if (isInternational) throw new Error("Cette commande Shopify accepte uniquement les paiements locaux en HTG.");
   }
 
   if (!await isMerchantPaymentMethodEnabled(merchantId, requestedProvider)) {
     throw new Error("Ce moyen de paiement n'est pas activé pour ce marchand.");
   }
 
-  if (linkInfo.environment !== 'live') {
+  if (linkInfo.environment !== 'live' && !(linkInfo.environment==='test' && isInternational && paymentSource!=='paypal')) {
     throw new Error("Ce lien Sandbox doit etre utilise sur test.kobara.app.");
   }
 
@@ -111,7 +108,7 @@ export async function processPayment(formData: FormData) {
 
   let accessCheck;
   try {
-    accessCheck = await canCreatePayment(merchantId, 'live');
+    accessCheck = await canCreatePayment(merchantId, linkInfo.environment);
   } catch (error) {
     console.error(JSON.stringify({
       event: 'payment_link_quota_check_failed',
@@ -152,9 +149,6 @@ export async function processPayment(formData: FormData) {
     }
   }
 
-  if (isCrypto && !isNowPaymentsConfigured()) {
-    throw new Error("Les paiements crypto sont temporairement indisponibles.");
-  }
 
   const paymentProviderConfig = await getPaymentProviderConfig();
   if (linkInfo.metadata?.source === 'shopify' && provider === 'natcash'
@@ -172,7 +166,7 @@ export async function processPayment(formData: FormData) {
   }
   
   const { plan } = await getMerchantCurrentPlan(merchantId);
-  const feePercent = isCrypto ? 0.03 : 0.039;
+  const feePercent = 0.039;
   
   const passFeesToCustomer = linkInfo.metadata?.pass_fees_to_customer === true;
 
@@ -272,14 +266,7 @@ export async function processPayment(formData: FormData) {
   {
     const externalRef = crypto.randomUUID();
     txRef = createPaymReference('KOB');
-    const expiresAt = new Date(Date.now() + (isCrypto ? 20 : 15) * 60 * 1000).toISOString();
-    const amountUsd = isCrypto
-      ? convertPaymentAmountToUsd(grossAmount, 'HTG', paymentProviderConfig.paypal_htg_per_usd)
-      : null;
-    const feeAmountUsd = amountUsd === null ? null : Number((amountUsd * feePercent).toFixed(2));
-    const netAmountUsd = amountUsd === null || feeAmountUsd === null
-      ? null
-      : Number((amountUsd - feeAmountUsd).toFixed(2));
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
     const { data: newPayment, error: paymentError } = await supabaseAdmin
       .from('payments')
@@ -297,10 +284,7 @@ export async function processPayment(formData: FormData) {
         status: 'pending',
         provider: isInternational && paymentSource!=='paypal'?'carte':provider,
         payment_method: isInternational?paymentSource:provider,
-        payment_source: isInternational?paymentSource:isCrypto ? 'crypto' : undefined,
-        amount_usd: amountUsd,
-        fee_amount_usd: feeAmountUsd,
-        net_amount_usd: netAmountUsd,
+        payment_source: isInternational?paymentSource:undefined,
         environment: linkInfo.environment,
         expires_at: expiresAt,
         metadata: {
@@ -309,10 +293,6 @@ export async function processPayment(formData: FormData) {
           customer_email: customerEmail,
           customer_phone: customerPhone,
           ...(isInternational?{payment_processor:paymentSource==='paypal'?'paypal':'stripe',payment_source:paymentSource}:{}),
-          ...(isCrypto ? {
-            payment_processor: 'nowpayments',
-            htg_per_usd: paymentProviderConfig.paypal_htg_per_usd,
-          } : {}),
         }
       })
       .select('id, metadata')
@@ -342,16 +322,6 @@ export async function processPayment(formData: FormData) {
 
   const publicPaymentPath = `${basePath}/${linkInfo.slug || paymentLinkId}`;
   try {
-    if (isCrypto) {
-      const { notifyPaymentCreated } = await import('@/lib/server/notifications');
-      try {
-        const { data: merchant } = await supabaseAdmin.from('merchants').select('email').eq('id', merchantId).single();
-        if (merchant?.email) await notifyPaymentCreated(merchantId, merchant.email, grossAmount, 'HTG', payment.id);
-      } catch (notificationError) {
-        console.error("Notification failed", notificationError);
-      }
-      return { redirectUrl: `${basePath}/checkout/${payment.id}` };
-    }
 
     const methodTypeValue = (formData.get('methodType') as string) || '';
     let methodType: 'web' | 'ussd' = methodTypeValue === 'ussd' ? 'ussd' : 'web';
@@ -363,7 +333,7 @@ export async function processPayment(formData: FormData) {
     if (isInternational) {
       const { notifyPaymentCreated } = await import('@/lib/server/notifications');
       const { data: merchant } = await supabaseAdmin.from('merchants').select('email').eq('id', merchantId).single();
-      if (merchant?.email) await notifyPaymentCreated(merchantId, merchant.email, grossAmount, 'HTG', payment.id);
+      if (merchant?.email && linkInfo.environment==='live') await notifyPaymentCreated(merchantId, merchant.email, grossAmount, 'HTG', payment.id);
       return {paymentId:payment.id,paymentMethod:paymentSource}
     }
 
@@ -439,9 +409,7 @@ export async function processPayment(formData: FormData) {
   } catch (error: any) {
     console.error("Erreur d'initialisation du paiement:", error);
     const errorMessage = error instanceof Error ? error.message : String(error);
-    const failedProcessor = isCrypto
-      ? 'nowpayments'
-      : (provider === 'natcash' ? getNatcashProcessor(paymentProviderConfig) === 'paym' : paymentProviderConfig.active_provider === 'paym')
+      const failedProcessor = (provider === 'natcash' ? getNatcashProcessor(paymentProviderConfig) === 'paym' : paymentProviderConfig.active_provider === 'paym')
         ? 'paym'
         : provider === 'moncash'
           ? 'bazik'
@@ -459,10 +427,6 @@ export async function processPayment(formData: FormData) {
           customer_name: customerName,
           customer_email: customerEmail,
           customer_phone: customerPhone,
-          ...(isCrypto ? {
-            payment_processor: 'nowpayments',
-            htg_per_usd: paymentProviderConfig.paypal_htg_per_usd,
-          } : {}),
         },
       }).eq('id', payment.id);
     }

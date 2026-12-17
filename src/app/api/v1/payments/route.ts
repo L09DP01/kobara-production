@@ -23,7 +23,6 @@ import { PaymentCreatePayloadSchema } from "@/lib/server/validators";
 import { canCreatePayment } from "@/lib/server/access";
 import { getPublicApiCorsHeaders } from "@/lib/http/api-cors";
 import { PayPalService } from "@/lib/server/payments/paypal";
-import { convertPaymentAmountToUsd } from "@/lib/nowpayments";
 import { getMerchantPaymentMethodState, isMerchantPaymentMethodEnabled } from "@/lib/server/payments/merchant-payment-methods";
 
 export async function OPTIONS(request: NextRequest) {
@@ -71,7 +70,7 @@ export async function POST(request: NextRequest) {
       forbidden,
     } = await authenticateApiRequest(request, { requiredScope: 'payments:create' });
 
-    if (authError || !merchantId) {
+    if (authError || !merchantId || !environment) {
       return NextResponse.json({ error: authError || "Unauthorized" }, { status: forbidden ? 403 : 401 });
     }
 
@@ -140,29 +139,47 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Validation Error", details: validationResult.error.issues }, { status: 400 });
     }
 
-    const { amount, currency, provider: rawProvider, crypto_currency, white_label, description, success_url, cancel_url, metadata, customer } = validationResult.data;
+    const { amount, currency, provider: rawProvider, description, success_url, cancel_url, metadata, customer } = validationResult.data;
 
     // Normalize provider and requested method
     const isCard = ['carte', 'card', 'paypal', 'apple_pay', 'google_pay'].includes(rawProvider);
-    const isCrypto = rawProvider === 'crypto';
-    const provider: 'moncash' | 'natcash' | 'carte' | 'crypto' | 'kobara' = isCard
+    const provider: 'moncash' | 'natcash' | 'carte' | 'kobara' = isCard
       ? 'carte'
-      : isCrypto
-        ? 'crypto'
       : rawProvider.startsWith('moncash')
         ? 'moncash'
         : rawProvider.startsWith('natcash')
           ? 'natcash'
         : 'kobara';
 
+    const requestedMethods=validationResult.data.payment_methods
+    if(requestedMethods && provider!=='kobara' && !isCard){
+      return NextResponse.json({error:'payment_methods_requires_checkout'},{status:400})
+    }
+    const redirects=[success_url,cancel_url].filter((url):url is string=>!!url).map(url=>new URL(url))
+    if(redirects.length){
+      const {createAdminClient}=await import('@/utils/supabase/admin')
+      const {data:origins,error}=await createAdminClient().from('kobara_checkout_origins').select('origin')
+        .eq('merchant_id',merchantId).eq('environment',environment)
+      if(error||!origins)return NextResponse.json({error:'redirect_configuration_unavailable'},{status:503})
+      if(redirects.some(url=>url.username||url.password||url.protocol!=='https:'||
+        ((origins.length||requestedMethods)&&!origins.some(row=>row.origin===url.origin)))){
+        return NextResponse.json({error:'redirect_not_allowed'},{status:400})
+      }
+    }
     let availableMethods:string[]|undefined
     if(isCard){
       const {stripeMode}=await import('@/lib/server/payments/stripe')
       const {enabled}=await getMerchantPaymentMethodState(merchantId)
       availableMethods=(['card','apple_pay','google_pay','paypal'] as const)
-        .filter(key=>enabled[key]&&(key==='paypal'||stripeMode()===environment))
+        .filter(key=>enabled[key]&&(!requestedMethods||requestedMethods.includes(key))&&(key==='paypal'?environment==='live':stripeMode()===environment))
+    }else if(provider==='kobara'){
+      const {stripeMode}=await import('@/lib/server/payments/stripe')
+      const {enabled}=await getMerchantPaymentMethodState(merchantId)
+      availableMethods=(['card','apple_pay','google_pay','paypal','moncash','natcash'] as const)
+        .filter(key=>enabled[key]&&(!requestedMethods||requestedMethods.includes(key))&&
+          (['card','apple_pay','google_pay'].includes(key)?stripeMode()===environment:environment==='live'))
     }
-    if (availableMethods?!availableMethods.includes(rawProvider==='carte'?'card':rawProvider):!await isMerchantPaymentMethodEnabled(merchantId, rawProvider)) {
+    if (availableMethods?(isCard?!availableMethods.includes(rawProvider==='carte'?'card':rawProvider):!availableMethods.length):!await isMerchantPaymentMethodEnabled(merchantId, rawProvider)) {
       return NextResponse.json({
         status: 'error',
         error: 'payment_method_not_enabled',
@@ -373,17 +390,10 @@ export async function POST(request: NextRequest) {
     }
 
     // 3. Save pending payment to DB
-    const feePercent = isCrypto ? 0.03 : 0.039;
+    const feePercent = 0.039;
     
     const feeAmount = parseFloat((paymentAmount * feePercent).toFixed(2));
     const netAmount = parseFloat((paymentAmount - feeAmount).toFixed(2));
-    const amountUsd = isCrypto
-      ? convertPaymentAmountToUsd(paymentAmount, currency, paymentProviderConfig.paypal_htg_per_usd)
-      : null;
-    const feeAmountUsd = amountUsd === null ? null : Number((amountUsd * feePercent).toFixed(2));
-    const netAmountUsd = amountUsd === null || feeAmountUsd === null
-      ? null
-      : Number((amountUsd - feeAmountUsd).toFixed(2));
 
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
@@ -394,6 +404,7 @@ export async function POST(request: NextRequest) {
       environment: environment,
       customer_id: customerId,
       kobara_reference: kobaraReference,
+      ...(requestedMethods?{checkout_methods:availableMethods}:{}),
       reference_code: natcashReferenceCode,
       bazik_order_id: bazikOrderId,
       amount: paymentAmount,
@@ -403,12 +414,7 @@ export async function POST(request: NextRequest) {
       status: 'pending',
       provider,
       payment_method: gatewayResult?.paymentMethod || provider,
-      payment_source: isCrypto ? 'crypto' : undefined,
-      amount_usd: amountUsd,
-      fee_amount_usd: feeAmountUsd,
-      net_amount_usd: netAmountUsd,
-      // NOWPayments owns the invoice expiry and sends the authoritative status by IPN.
-      expires_at: isCrypto ? null : expiresAt,
+      expires_at: expiresAt,
       success_url: success_url,
       error_url: cancel_url,
       metadata: gatewayResult
@@ -432,11 +438,7 @@ export async function POST(request: NextRequest) {
             customer_phone: customer?.phone,
             requested_payment_source: isCard
               ? (rawProvider === 'apple_pay' || rawProvider === 'google_pay' || rawProvider === 'paypal' ? rawProvider : 'card')
-              : isCrypto ? 'crypto' : undefined,
-            crypto_currency: isCrypto ? crypto_currency || null : undefined,
-            crypto_white_label: isCrypto && white_label ? white_label : undefined,
-            payment_description: isCrypto ? description || null : undefined,
-            htg_per_usd: isCrypto && currency === 'HTG' ? paymentProviderConfig.paypal_htg_per_usd : undefined,
+          : undefined,
           },
     }).select().single();
 
@@ -496,7 +498,7 @@ export async function POST(request: NextRequest) {
 
     paymentUrl = resolveApiCheckoutUrl({
       requestedProvider: provider,
-      environment: 'live',
+      environment,
       paymentId: finalPayment.id,
       checkoutBaseUrl,
       processor: gatewayResult?.processor,
@@ -507,8 +509,6 @@ export async function POST(request: NextRequest) {
         ? rawProvider
         : 'card';
       paymentUrl += `${paymentUrl.includes('?') ? '&' : '?'}method=${checkoutMethod}`;
-    } else if (provider === 'crypto') {
-      paymentUrl += `${paymentUrl.includes('?') ? '&' : '?'}method=crypto`;
     }
 
     // 4. Return response to merchant

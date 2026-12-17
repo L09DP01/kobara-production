@@ -42,6 +42,7 @@ export async function createPayPalOrderForPayment(
   payer?: { name?: string; email?: string },
 ) {
   const payment = await getPayPalCheckoutPayment(paymentId);
+  if(payment.environment!=='live'||(payment.checkout_methods&&!payment.checkout_methods.includes('paypal')))throw Error('PayPal indisponible.')
   const {isMerchantPaymentMethodEnabled}=await import('./merchant-payment-methods')
   if(requestedMethod!=='paypal'||payment.stripe_locked||!await isMerchantPaymentMethodEnabled(payment.merchant_id,'paypal')){
     throw new Error('PayPal indisponible.')

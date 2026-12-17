@@ -28,7 +28,7 @@ test('backend reserves Zelle and PayPal amounts at 142 with fees determined by t
     '@/lib/server/paym/paym.service': {}, '@/lib/server/bazik/bazik.service': {},
     '@/lib/server/notifications': {}, '@/lib/withdrawal-currency': currency,
     '@/lib/server/payments/paypal': { PayPalService: { getMerchantUsdAccountState: async () => ({ isActive: true }) } },
-    '@/lib/server/payments/nowpayments': {}, '@/lib/withdrawal-error-message': {},
+    '@/lib/withdrawal-error-message': {},
     '@/lib/merchant-pricing': { isWithdrawalAmountAllowed: (amount, sourceCurrency, rate) => (sourceCurrency === 'USD' ? amount * rate : amount) <= 75000 },
     '@/lib/review-account': { isReviewAccount: () => false },
   };

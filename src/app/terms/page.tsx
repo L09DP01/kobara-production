@@ -4,6 +4,8 @@ import { LegalDocumentShell } from "@/components/marketing/LegalDocumentShell";
 import { LegalMarkdown } from "@/components/marketing/LegalMarkdown";
 import { getPublishedCgu } from '@/lib/server/cgu-publication';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata() {
   const { t } = await getServerTranslation();
   return {

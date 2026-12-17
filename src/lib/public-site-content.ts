@@ -85,7 +85,7 @@ export const productPages: Record<string, PublicPageContent> = {
       { title: "Hébergé par Kobara", description: "Utilisez une page de paiement prête à l’emploi sans maintenir toute l’interface sensible." },
       { title: "Identité marchande", description: "Le nom de l’entreprise, le montant, la description et la référence accompagnent le paiement." },
       { title: "Responsive", description: "Le checkout reste lisible sur téléphone, tablette et ordinateur." },
-      { title: "Moyens conditionnels", description: "Cartes, PayPal et crypto apparaissent seulement lorsqu’ils sont disponibles et activés." },
+      { title: "Moyens conditionnels", description: "Cartes et PayPal apparaissent seulement lorsqu’ils sont disponibles et activés." },
       { title: "Confirmation continue", description: "Le traitement serveur peut se terminer même lorsque le client ferme la page." },
       { title: "Retour contrôlé", description: "Redirigez le client vers votre expérience après succès ou échec lorsque le flux le permet." },
     ],
@@ -233,11 +233,10 @@ export const productPages: Record<string, PublicPageContent> = {
     secondaryLabel: "Voir l’intégration",
     secondaryHref: "https://docs.kobara.app/docs/quickstart",
     sectionTitle: "Une seule intégration, des options contrôlées",
-    sectionIntro: "MonCash et NatCash constituent les moyens locaux principaux. Crypto, PayPal et cartes apparaissent uniquement selon leur disponibilité et leur activation sur le compte marchand.",
+    sectionIntro: "MonCash et NatCash constituent les moyens locaux principaux. PayPal et cartes apparaissent uniquement selon leur disponibilité et leur activation sur le compte marchand.",
     features: [
       { title: "MonCash", description: "Proposez le paiement mobile Digicel en HTG dans le checkout Kobara." },
       { title: "NatCash", description: "Proposez le paiement mobile Natcom en HTG avec un statut centralisé." },
-      { title: "Crypto", description: "Affichez les actifs et réseaux pris en charge uniquement lorsque ce moyen est activé." },
       { title: "Cartes", description: "Présentez les cartes prises en charge lorsque la disponibilité et la configuration le permettent." },
       { title: "PayPal", description: "Ajoutez PayPal lorsque le compte marchand et ce moyen sont correctement configurés." },
       { title: "Gestion marchande", description: "Choisissez depuis les paramètres quelles options peuvent apparaître à vos clients." },
@@ -254,7 +253,7 @@ export const productPages: Record<string, PublicPageContent> = {
         kicker: "Disponibilité",
         title: "Ne montrez jamais une option qui ne peut pas fonctionner.",
         description: "L’affichage dépend de la configuration du marchand et de la disponibilité du moyen. Les options conditionnelles doivent rester absentes tant qu’elles ne sont pas activées.",
-        bullets: ["MonCash et NatCash selon la configuration du compte", "Crypto selon les actifs et réseaux autorisés", "Cartes selon disponibilité", "PayPal selon configuration et activation"],
+        bullets: ["MonCash et NatCash selon la configuration du compte", "Cartes selon disponibilité", "PayPal selon configuration et activation"],
       },
     ],
     faq: [
@@ -270,7 +269,6 @@ export const paymentMethodPages: Record<string, PublicPageContent> = {
   natcash: method("NatCash", "Acceptez NatCash sans suivi manuel.", "Offrez un paiement mobile en HTG avec un parcours clair et une confirmation centralisée."),
   cards: method("Cartes", "Acceptez les cartes lorsque ce moyen est activé.", "Présentez Visa et Mastercard dans le même checkout que vos autres moyens disponibles."),
   paypal: method("PayPal", "Ajoutez PayPal à votre checkout Kobara.", "Proposez PayPal lorsque votre compte marchand et ce moyen sont correctement configurés."),
-  crypto: method("Crypto", "Recevez des paiements en actifs numériques.", "Présentez uniquement les cryptos et réseaux pris en charge, avec un montant et une adresse clairement indiqués."),
 };
 
 function method(name: string, title: string, description: string): PublicPageContent {

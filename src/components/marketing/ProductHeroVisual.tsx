@@ -130,7 +130,6 @@ function PaymentMethodsStoryset() {
     { name: "NatCash", src: "/natcash.png", angle: 72, imageClass: "h-5 w-11 sm:h-6 sm:w-12" },
     { name: "Cartes", src: "/payment-brands/mastercard.svg", angle: 144, imageClass: "h-6 w-9 sm:h-7 sm:w-10" },
     { name: "PayPal", src: "/payment-brands/paypal.svg", angle: 216, imageClass: "h-6 w-6 sm:h-7 sm:w-7" },
-    { name: "Crypto", src: "/crypto/btc.png", angle: 288, imageClass: "h-6 w-6 sm:h-7 sm:w-7" },
   ];
 
   return (
@@ -274,7 +273,6 @@ function FlowNode({ icon: Icon, label, detail, sub, success }: { icon: LucideIco
 const checkoutMethods = [
   { name: "MonCash", detail: "Paiement mobile Digicel", logo: "/moncash.png", action: "Payer avec MonCash", tone: "#E22F23" },
   { name: "NatCash", detail: "Paiement mobile Natcom", logo: "/natcash.png", action: "Payer avec NatCash", tone: "#F45D2C" },
-  { name: "Crypto", detail: "BTC, USDT, ETH et plus", logo: "", action: "Choisir une crypto", tone: "#315FCC" },
   { name: "Carte bancaire*", detail: "Visa et Mastercard", logo: "", action: "Continuer par carte", tone: "#10131D" },
 ];
 
@@ -389,7 +387,6 @@ function InvoiceRow({ label, value }: { label: string; value: string }) {
 const methodNodes = [
   { name: "MonCash", note: "HTG", icon: "/moncash.png", className: "left-[5%] top-[18%]" },
   { name: "NatCash", note: "HTG", icon: "/natcash.png", className: "left-[3%] bottom-[16%]" },
-  { name: "Crypto", note: "USD", icon: "crypto", className: "right-[5%] top-[17%]" },
   { name: "Cartes*", note: "HTG / USD", icon: "card", className: "right-[2%] bottom-[17%]" },
   { name: "PayPal*", note: "USD", icon: "paypal", className: "left-1/2 top-[5%] -translate-x-1/2" },
 ];
@@ -403,7 +400,7 @@ function PaymentMethodsFlow() {
         <div aria-hidden className="absolute inset-[14%] rounded-[50%] border border-dashed border-[#F5B293]" />
         {methodNodes.map((method, index) => (
           <motion.div key={method.name} initial={reduceMotion ? false : { opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: index === step ? 1.06 : 1, borderColor: index === step ? "#F45D2C" : "#D8DDE5" }} transition={{ duration: 0.35 }} className={`absolute z-10 flex h-14 min-w-24 items-center justify-center gap-2 rounded-md border bg-white px-3 shadow-sm ${method.className}`}>
-            {method.icon.startsWith("/") ? <Image src={method.icon} alt="" width={34} height={20} className="h-5 w-auto object-contain" /> : method.icon === "crypto" ? <Globe2 className="h-4 w-4 text-[#315FCC]" /> : method.icon === "card" ? <CreditCard className="h-4 w-4 text-[#F45D2C]" /> : <span className="font-black text-[#315FCC]">P</span>}
+            {method.icon.startsWith("/") ? <Image src={method.icon} alt="" width={34} height={20} className="h-5 w-auto object-contain" /> : method.icon === "card" ? <CreditCard className="h-4 w-4 text-[#F45D2C]" /> : <span className="font-black text-[#315FCC]">P</span>}
             <span><strong className="block text-[9px]">{method.name}</strong><span className="block text-[7px] text-[#69707D]">{method.note}</span></span>
           </motion.div>
         ))}

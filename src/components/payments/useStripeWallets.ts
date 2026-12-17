@@ -1,0 +1,30 @@
+'use client'
+import {useEffect,useState} from 'react'
+import {loadStripe,type StripeExpressCheckoutElement} from '@stripe/stripe-js'
+
+export type WalletConfig={pk:string;amount:number}
+export function useStripeWallets(config?:WalletConfig){
+  const [result,set]=useState<{key:string;apple_pay:boolean;google_pay:boolean}>()
+  const pk=config?.pk, amount=config?.amount
+  const key=pk+':'+amount
+  useEffect(()=>{
+    if(!pk||!amount||amount<=0)return
+    let stopped=false
+    let element:StripeExpressCheckoutElement|undefined
+    const host=document.createElement('div')
+    host.inert=true
+    host.style.cssText='position:fixed;left:-10000px;width:360px;visibility:hidden'
+    document.body.appendChild(host)
+    void loadStripe(pk,{locale:'fr'}).then(stripe=>{
+      if(stopped||!stripe)return
+      const elements=stripe.elements({mode:'payment',currency:'usd',amount,allowedPaymentMethodTypes:['card']})
+      element=elements.create('expressCheckout',{paymentMethods:{link:'never',paypal:'never',amazonPay:'never',klarna:'never'}})
+      element.on('ready',({availablePaymentMethods:m})=>{
+        if(!stopped)set({key,apple_pay:!!m?.applePay,google_pay:!!m?.googlePay})
+      })
+      element.mount(host)
+    }).catch(()=>{ /* Keep other payment methods available if Stripe.js is blocked. */ })
+    return ()=>{stopped=true;element?.destroy();host.remove()}
+  },[pk,amount,key])
+  return result?.key===key?result:{apple_pay:false,google_pay:false}
+}

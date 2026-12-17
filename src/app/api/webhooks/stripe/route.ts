@@ -11,6 +11,55 @@ export async function POST(req:Request){
   try{
     event=await verifyStripeEvent(stripe,await req.text(),req.headers.get('stripe-signature')||'',signing,mode)
   }catch{return new Response(null,{status:400})}
+  if(event.type==='refund.created'||event.type==='refund.updated'||event.type==='refund.failed'||
+    event.type==='charge.refunded'||event.type==='charge.dispute.created'||event.type==='charge.dispute.updated'||
+    event.type==='charge.dispute.closed'||event.type==='payment_intent.processing'||event.type==='payment_intent.canceled'||
+    event.type==='payment_intent.payment_failed'||event.type==='payment_intent.succeeded'){
+    const obj=event.data.object
+    const ref=obj.object==='payment_intent'?obj.id:obj.payment_intent
+    const intent=typeof ref==='string'?ref:ref?.id
+    if(!intent)return new Response(null,{status:204})
+    const {error}=await createAdminClient().from('kobara_stripe_events').insert({
+      event_id:event.id,environment:mode,event_type:event.type,object_id:obj.id,intent_id:intent,
+      amount_minor:obj.object==='charge'?obj.amount_refunded:obj.amount,currency:obj.currency,
+      occurred_at:new Date(event.created*1000).toISOString()
+    })
+    if(error&&error.code!=='23505')return new Response(null,{status:503})
+    if(obj.object!=='payment_intent'){
+      const db=createAdminClient()
+      const {data:payment,error:lookup}=await db.from('payments').select('*')
+        .eq('environment',mode).eq('stripe_intent_id',intent).eq('stripe_locked',true).eq('provider','stripe').maybeSingle()
+      if(lookup)return new Response(null,{status:503})
+      if(!payment)return new Response(null,{status:204})
+      if(!['succeeded','refunded'].includes(payment.status))return new Response(null,{status:503})
+      try{
+        const pi=await stripe.paymentIntents.retrieve(intent)
+        if(pi.livemode!==(mode==='live')||pi.metadata.kobara_id!==payment.id||
+          pi.metadata.merchant_id!==payment.merchant_id||!matchesPayment(pi,payment)){
+          return new Response(null,{status:400})
+        }
+        let refunded=0,disputed=0,lost=0
+        for await(const refund of stripe.refunds.list({payment_intent:intent,limit:100})){
+          if(refund.currency!=='usd')throw Error()
+          if(refund.status==='succeeded')refunded+=refund.amount
+        }
+        for await(const dispute of stripe.disputes.list({payment_intent:intent,limit:100})){
+          if(dispute.currency!=='usd')throw Error()
+          if(dispute.status==='lost')lost+=dispute.amount
+          else if(['needs_response','under_review'].includes(dispute.status))disputed+=dispute.amount
+          else if(!['won','prevented','warning_closed','warning_needs_response','warning_under_review'].includes(dispute.status))throw Error()
+        }
+        const {error:failed}=await db.rpc('reconcile_stripe_adjustment',{
+          p_payment:payment.id,p_revision:payment.stripe_adjustment_version,p_event:event.id,
+          p_refunded:refunded,p_disputed:disputed,p_lost:lost
+        })
+        if(failed)throw Error()
+      }catch{
+        console.error('Stripe adjustment reconciliation failed',{eventId:event.id})
+        return new Response(null,{status:503})
+      }
+    }
+  }
   if(event.type!=='payment_intent.succeeded')return new Response(null,{status:204})
   const pi=event.data.object
   if(!pi.metadata.kobara_id)return new Response(null,{status:204})
@@ -20,7 +69,7 @@ export async function POST(req:Request){
     .eq('stripe_locked',true).eq('provider','stripe').single()
   if(error||!p)return new Response(null,{status:503})
   if(!matchesPayment(pi,p))return new Response(null,{status:400})
-  if(p.status==='succeeded')return new Response(null,{status:204})
+  if(p.status==='succeeded'||p.status==='refunded')return new Response(null,{status:204})
   if(p.status!=='pending'){
     console.error('Stripe reconciliation required',{paymentId:p.id,eventId:event.id})
     return new Response(null,{status:409})

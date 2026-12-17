@@ -9,7 +9,6 @@ import { getPaymentProviderConfig } from "@/lib/server/payments/gateway";
 import { getNatcashProcessor } from "@/lib/payment-routing";
 import { PayPalService } from "@/lib/server/payments/paypal";
 import { canCreatePayment } from "@/lib/server/access";
-import { isNowPaymentsConfigured } from "@/lib/server/payments/nowpayments";
 import { getPaymentMethodLabel } from '@/lib/payment-settlement';
 import { getMerchantPaymentMethodState } from '@/lib/server/payments/merchant-payment-methods';
 import { shopifyProductName, shopifyExchangeRate } from '@/lib/shopify-policy';
@@ -49,7 +48,10 @@ export default async function PublicPaymentPage({
     }
   }
 
-  if (!link || link.environment !== 'live' || link.merchants?.kyc_status !== 'approved') {
+  const {stripeMode,walletConfig}=await import('@/lib/server/payments/stripe')
+  const mode = stripeMode();
+  const sandbox = link?.environment==='test' && mode==='test' && link.metadata?.source!=='shopify';
+  if (!link || (link.environment !== 'live' && !sandbox) || link.merchants?.kyc_status !== 'approved') {
     notFound();
   }
 
@@ -100,11 +102,7 @@ export default async function PublicPaymentPage({
   ]);
   const isShopifyLink = link.metadata?.source === 'shopify';
   const allowCardPayment = usdAccount.isActive && !isShopifyLink;
-  const {stripeMode}=await import('@/lib/server/payments/stripe')
-  const mode = stripeMode();
-  const stripePreview = allowCardPayment && mode === 'test' && link.environment === 'live'
-    ? { ...paymentMethods.enabled }
-    : undefined;
+  if(sandbox)Object.assign(paymentMethods.enabled,{moncash:false,natcash:false,paypal:false,crypto:false})
   if(mode!==link.environment){
     paymentMethods.enabled.card=false
     paymentMethods.enabled.apple_pay=false
@@ -359,8 +357,7 @@ export default async function PublicPaymentPage({
               providerConfig={providerConfig}
               transactionFeePercent={transactionFeePercent}
               allowCardPayment={allowCardPayment}
-              stripePreview={stripePreview}
-              allowCryptoPayment={!isShopifyLink && isNowPaymentsConfigured()}
+              wallets={allowCardPayment?walletConfig(paymentMethods.enabled,Number(link.amount),providerConfig.paypal_htg_per_usd):undefined}
               enabledPaymentMethods={{ ...paymentMethods.enabled, natcash: paymentMethods.enabled.natcash
                 && !(isShopifyLink && getNatcashProcessor(providerConfig) === 'paym' && !Number.isInteger(Number(link.amount))) }}
             />

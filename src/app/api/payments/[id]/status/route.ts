@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { getRecordedPaymentProcessor } from "@/lib/payment-routing";
 import { confirmPaymPayment } from '@/lib/server/payments/confirm-paym-payment';
-import { CRYPTO_PAYMENT_WINDOW_MS } from '@/lib/nowpayments';
 
 export async function GET(
   request: NextRequest,
@@ -20,7 +19,7 @@ export async function GET(
     
     const { data: payment, error } = await supabase
       .from('payments')
-      .select('id, amount, net_amount, currency, status, created_at, expires_at, provider, payment_method, payment_source, kobara_reference, environment, success_url, error_url, metadata, nowpayments_payment_id')
+      .select('id, amount, net_amount, currency, status, created_at, expires_at, provider, payment_method, payment_source, kobara_reference, environment, success_url, error_url, metadata')
       .eq('id', paymentId)
       .single();
 
@@ -32,23 +31,11 @@ export async function GET(
     const createdAt = new Date(payment.created_at).getTime();
     const storedExpiration = payment.expires_at ? new Date(payment.expires_at).getTime() : Number.NaN;
     const deadlineTimestamp = payment.provider === 'crypto'
-      ? (Number.isFinite(storedExpiration) ? storedExpiration : createdAt + CRYPTO_PAYMENT_WINDOW_MS)
+      ? (Number.isFinite(storedExpiration) ? storedExpiration : createdAt + 20 * 60 * 1000)
       : createdAt + 10 * 60 * 1000;
     
     const isPaymProvider = getRecordedPaymentProcessor(payment) === 'paym';
 
-    if ((currentStatus === 'pending' || currentStatus === 'expired')
-        && payment.provider === 'crypto'
-        && payment.nowpayments_payment_id) {
-      try {
-        const { getNowPaymentsPayment, applyNowPaymentsStatus } = await import('@/lib/server/payments/nowpayments');
-        const providerPayment = await getNowPaymentsPayment(payment.nowpayments_payment_id);
-        const applied = await applyNowPaymentsStatus(providerPayment);
-        currentStatus = applied.payment?.status || currentStatus;
-      } catch (cryptoError) {
-        console.warn('[NOWPayments] Status refresh failed:', cryptoError);
-      }
-    }
 
     // Pay'm is checked before local expiration because the customer may have
     // completed a genuine provider payment just before returning to Kobara.
@@ -66,7 +53,7 @@ export async function GET(
     if (currentStatus === 'succeeded') {
       const { data: refreshedPayment } = await supabase
         .from('payments')
-        .select('id, amount, net_amount, currency, status, created_at, expires_at, provider, payment_method, payment_source, kobara_reference, environment, success_url, error_url, metadata, nowpayments_payment_id')
+        .select('id, amount, net_amount, currency, status, created_at, expires_at, provider, payment_method, payment_source, kobara_reference, environment, success_url, error_url, metadata')
         .eq('id', paymentId)
         .maybeSingle();
       if (refreshedPayment) responsePayment = refreshedPayment;

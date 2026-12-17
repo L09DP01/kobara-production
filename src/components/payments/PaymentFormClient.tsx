@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
+import {useStripeWallets,type WalletConfig} from './useStripeWallets'
 import { Lock, ChevronDown, AlertCircle, ShieldCheck, Coins } from "lucide-react";
 import { PaymentProviderConfig } from "@/types/payment-provider";
 import { getNatcashProcessor, normalizePaymAmount } from "@/lib/payment-routing";
@@ -35,8 +36,7 @@ export default function PaymentFormClient({
   providerConfig,
   transactionFeePercent,
   allowCardPayment = false,
-  stripePreview,
-  allowCryptoPayment = false,
+  wallets,
   enabledPaymentMethods,
   paymentsBlocked = false,
 }: { 
@@ -46,8 +46,7 @@ export default function PaymentFormClient({
   providerConfig: PaymentProviderConfig,
   transactionFeePercent: number,
   allowCardPayment?: boolean,
-  stripePreview?: MerchantPaymentMethodMap,
-  allowCryptoPayment?: boolean,
+  wallets?:WalletConfig,
   enabledPaymentMethods: MerchantPaymentMethodMap,
   paymentsBlocked?: boolean,
 }) {
@@ -59,10 +58,13 @@ export default function PaymentFormClient({
   const cardAvailable = allowCardPayment && enabledPaymentMethods.card;
   const paypalAvailable = allowCardPayment && enabledPaymentMethods.paypal;
 
-  // Selected method in the list: card, PayPal, local wallets, crypto, or the device wallet.
-  const [selectedMethod, setSelectedMethod] = useState<string>(
-    cardAvailable ? 'card' : paypalAvailable ? 'paypal' : moncashAvailable ? 'moncash' : 'natcash'
-  );
+  const [choice, setChoice] = useState('');
+  function setSelectedMethod(method: string) {
+    if (isSubmitting || selectedMethod === method) return;
+    setInternationalPaymentId(null);
+    setClientError(null);
+    setChoice(method);
+  }
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [clientError, setClientError] = useState<string | null>(null);
   const [enteredAmount, setEnteredAmount] = useState('');
@@ -76,7 +78,13 @@ export default function PaymentFormClient({
     : 0;
   const linkBaseAmount = productAmount + shippingFee;
   const feesPassedToCustomer = link.metadata?.pass_fees_to_customer === true;
-  const effectiveFeePercent = selectedMethod === 'crypto' ? 0.03 : transactionFeePercent;
+  const wallet = useStripeWallets(wallets);
+  const available = {card: cardAvailable, paypal: paypalAvailable, moncash: moncashAvailable,
+    natcash: natcashAvailable, apple_pay:allowCardPayment&&enabledPaymentMethods.apple_pay&&wallet.apple_pay,
+    google_pay:allowCardPayment&&enabledPaymentMethods.google_pay&&wallet.google_pay};
+  const methods = Object.entries(available).filter(([, enabled]) => enabled).map(([key]) => key);
+  const selectedMethod = methods.includes(choice) ? choice : methods[0] ?? '';
+  const effectiveFeePercent = transactionFeePercent;
   const unroundedChargeAmount = feesPassedToCustomer
     ? linkBaseAmount / (1 - effectiveFeePercent)
     : linkBaseAmount;
@@ -88,7 +96,8 @@ export default function PaymentFormClient({
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     setClientError(null);
-    if (paymentsBlocked) {
+    e.preventDefault();
+    if (paymentsBlocked || isSubmitting || !selectedMethod) {
       e.preventDefault();
       return;
     }
@@ -98,18 +107,12 @@ export default function PaymentFormClient({
       setClientError("Le montant minimum de paiement est de 20 HTG (requis par la passerelle de paiement).");
       return;
     }
-    setIsSubmitting(true);
+    void submitPayment(new FormData(e.currentTarget));
   };
 
-  const isAppleDevice = /iPhone|iPad|Macintosh/i.test(globalThis.navigator?.userAgent || '');
-  const walletAvailable = allowCardPayment && (isAppleDevice ? enabledPaymentMethods.apple_pay : enabledPaymentMethods.google_pay);
-  const cryptoAvailable = allowCryptoPayment && enabledPaymentMethods.crypto;
-  const hasAvailableMethod = moncashAvailable || natcashAvailable || cardAvailable || paypalAvailable || walletAvailable || cryptoAvailable;
-  const backendProvider = selectedMethod === 'apple_google_pay'
-    ? (isAppleDevice ? 'apple_pay' : 'google_pay')
-    : selectedMethod;
+  const hasAvailableMethod = methods.length > 0;
+  const backendProvider = selectedMethod;
   const isInternationalMethod = ['card', 'paypal', 'apple_pay', 'google_pay'].includes(backendProvider);
-  const isCryptoMethod = backendProvider === 'crypto';
   const internationalMethod = isInternationalMethod ? backendProvider as PayPalCheckoutMethod : null;
 
   const handleInternationalEligibility = useCallback((eligibility: Record<PayPalCheckoutMethod, boolean>) => {
@@ -118,9 +121,7 @@ export default function PaymentFormClient({
     }
   }, [internationalMethod]);
 
-  return (
-    <form
-      action={async (formData) => {
+  async function submitPayment(formData: FormData) {
         setIsSubmitting(true);
         formData.set('provider', backendProvider);
         try {
@@ -147,7 +148,10 @@ export default function PaymentFormClient({
             ? "Impossible d'initialiser le paiement. Veuillez actualiser la page et réessayer."
             : message);
         }
-      }}
+  }
+  return (
+    <form
+      method="post"
       onSubmit={handleSubmit}
       className="space-y-5"
     >
@@ -238,7 +242,7 @@ export default function PaymentFormClient({
               min="10"
               placeholder="0.00"
               value={enteredAmount}
-              onChange={(event) => setEnteredAmount(event.target.value)}
+              onChange={(event) => { setInternationalPaymentId(null); setEnteredAmount(event.target.value); }}
               inputMode="decimal"
               className="h-12 w-full rounded-lg border border-white/10 bg-[#0A1120] px-4 text-base text-white outline-none placeholder:text-slate-600 focus:border-orange-500"
             />
@@ -294,17 +298,6 @@ export default function PaymentFormClient({
         </h3>
 
         <div className="grid gap-3 lg:grid-cols-2">
-          {stripePreview && (['card', isAppleDevice ? 'apple_pay' : 'google_pay'] as const).map(method =>
-            stripePreview[method] && (
-              <button key={method} type="button" disabled className="flex items-center justify-between gap-2 rounded-xl border border-slate-700 p-4 text-left text-slate-300">
-                <span className="text-sm font-bold">
-                  {method === 'card' ? 'Carte bancaire' : method === 'apple_pay' ? 'Apple Pay' : 'Google Pay'}
-                  <span className="block text-xs font-normal text-slate-400">Test uniquement · Indisponible sur ce lien réel</span>
-                </span>
-                <PaymentBrandMarks method={method} />
-              </button>
-            )
-          )}
           {/* 1. CARTE BANCAIRE (DÉBIT / CRÉDIT) */}
           {cardAvailable && (
             <>
@@ -439,69 +432,42 @@ export default function PaymentFormClient({
             </label>
           )}
 
-          {/* 5. CRYPTO */}
-          {cryptoAvailable && (
-            <label
-              onClick={() => setSelectedMethod('crypto')}
-              className={`flex min-h-16 cursor-pointer items-center justify-between rounded-lg border p-4 transition-colors ${
-                selectedMethod === 'crypto'
-                  ? 'border-cyan-500 bg-cyan-500/10 shadow-[0_0_15px_rgba(6,182,212,0.15)]'
-                  : 'border-white/10 bg-[#0F1626] hover:bg-white/5'
-              }`}
-            >
-              <input type="radio" name="paymentMethod" value="crypto" checked={selectedMethod === 'crypto'} onChange={() => setSelectedMethod('crypto')} className="sr-only" />
-              <div className="flex items-center gap-3.5">
-                <div className={`flex h-5 w-5 items-center justify-center rounded-full border-2 transition-all ${
-                  selectedMethod === 'crypto' ? 'border-cyan-500' : 'border-slate-500'
-                }`}>
-                  {selectedMethod === 'crypto' && <div className="h-2.5 w-2.5 rounded-full bg-cyan-500" />}
-                </div>
-                <div>
-                  <span className="block text-sm font-bold text-white">Cryptomonnaie</span>
-                  <span className="text-[11px] text-slate-400">BTC, ETH, USDT et autres</span>
-                </div>
-              </div>
-              <div className="flex h-8 w-11 items-center justify-center rounded bg-cyan-500/10 text-cyan-300">
-                <Coins className="h-5 w-5" aria-hidden="true" />
-              </div>
-            </label>
-          )}
 
           {/* 6. APPLE PAY / GOOGLE PAY (selon l'appareil) */}
-          {walletAvailable && (
-            <>
+          {(['apple_pay','google_pay'] as const).map(method=>available[method]&&(
+            <Fragment key={method}>
             <label 
-              onClick={() => setSelectedMethod('apple_google_pay')}
+              onClick={() => setSelectedMethod(method)}
               className={`flex min-h-16 items-center justify-between rounded-lg border p-4 transition-colors cursor-pointer ${
-                selectedMethod === 'apple_google_pay'
+                selectedMethod === method
                   ? 'border-orange-500 bg-orange-500/10'
                   : 'border-white/10 bg-[#0F1626] hover:bg-white/5'
               }`}
             >
-              <input type="radio" name="paymentMethod" value="apple_google_pay" checked={selectedMethod === 'apple_google_pay'} onChange={() => setSelectedMethod('apple_google_pay')} className="sr-only" />
+              <input type="radio" name="paymentMethod" value={method} checked={selectedMethod === method} onChange={() => setSelectedMethod(method)} className="sr-only" />
               <div className="flex items-center gap-3.5">
                 <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
-                  selectedMethod === 'apple_google_pay' ? 'border-orange-500' : 'border-slate-500'
+                  selectedMethod === method ? 'border-orange-500' : 'border-slate-500'
                 }`}>
-                  {selectedMethod === 'apple_google_pay' && (
+                  {selectedMethod === method && (
                     <div className="w-2.5 h-2.5 rounded-full bg-orange-500" />
                   )}
                 </div>
                 <div>
-                  <span className="text-sm font-bold text-white block">{isAppleDevice ? 'Apple Pay' : 'Google Pay'}</span>
+                  <span className="text-sm font-bold text-white block">{method==='apple_pay' ? 'Apple Pay' : 'Google Pay'}</span>
                   <span className="text-[11px] text-slate-400">Portefeuilles biométriques 1-Clic</span>
                 </div>
               </div>
 
-              <PaymentBrandMarks method={isAppleDevice ? 'apple_pay' : 'google_pay'} />
+              <PaymentBrandMarks method={method} />
             </label>
-            {selectedMethod === 'apple_google_pay' && internationalPaymentId && internationalMethod && (
+            {selectedMethod === method && internationalPaymentId && internationalMethod && (
               <div className="rounded-lg border border-orange-500/30 bg-[#0A1120] p-4 lg:col-span-2 lg:p-6">
                 <StripeCheckout key={internationalPaymentId} paymentId={internationalPaymentId} method={internationalMethod} openOnMount />
               </div>
             )}
-            </>
-          )}
+            </Fragment>
+          ))}
         </div>
         {!hasAvailableMethod && (
           <div role="alert" className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-200">
@@ -520,7 +486,7 @@ export default function PaymentFormClient({
           <span>
             {isSubmitting
               ? 'Initialisation sécurisée...'
-              : isInternationalMethod || isCryptoMethod
+              : isInternationalMethod
                 ? 'Continuer'
                 : `Payer ${displayedChargeAmount > 0 ? `${displayedChargeAmount.toLocaleString('fr-FR')} HTG` : ''}`}
           </span>

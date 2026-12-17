@@ -93,12 +93,6 @@ test('Telegram Bot Integration: Live-Only & Security Invariants', async (t) => {
     assert.equal(validateWithdrawalInput(2500, 5000).success, true);
   });
 
-  await t.test('Bot crypto withdrawals use the USD account and the unified payout service', () => {
-    assert.match(telegramService, /callback_data: `withdraw_crypto:\$\{currency\.id\}`/);
-    assert.match(telegramService, /sourceCurrency: state\.sourceCurrency === 'USD' \? 'USD' : 'HTG'/);
-    assert.match(telegramService, /cryptoCurrency: state\.method === 'Crypto' \? state\.cryptoCurrency : undefined/);
-    assert.match(telegramService, /quoteNowPaymentsPayout\(\{ payoutUsd: amount, currency: state\.cryptoCurrency \}\)/);
-  });
 
   await t.test('Bot withdrawal confirmation supports email OTP and Authenticator codes', () => {
     assert.match(telegramService, /security\.two_factor_method === 'totp'/);

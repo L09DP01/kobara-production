@@ -1,6 +1,5 @@
 import { extendZodWithOpenApi } from '@asteasolutions/zod-to-openapi';
 import { z } from 'zod';
-import { KOBARA_CRYPTO_CURRENCIES } from '../nowpayments.ts';
 
 extendZodWithOpenApi(z);
 
@@ -10,7 +9,6 @@ export const CustomerSchema = z.object({
   phone: z.string().optional().openapi({ description: "Phone number", example: "37000000" }),
 }).openapi("Customer");
 
-const cryptoCurrencyIds = KOBARA_CRYPTO_CURRENCIES.map((currency) => currency.id) as [string, ...string[]];
 
 export const PaymentWhiteLabelSchema = z.object({
   label: z.string().trim().min(2).max(80).optional().openapi({ example: 'Acme Store' }),
@@ -19,6 +17,7 @@ export const PaymentWhiteLabelSchema = z.object({
 }).strict().optional().openapi('PaymentWhiteLabel');
 
 export const PaymentCreatePayloadSchema = z.object({
+  payment_methods:z.array(z.enum(['moncash','natcash','card','apple_pay','google_pay','paypal'])).min(1).max(6).optional(),
   amount: z.number().positive().openapi({ description: "Amount to charge", example: 2500 }),
   currency: z.preprocess(
     (value) => typeof value === "string" ? value.trim().toUpperCase() : value,
@@ -26,12 +25,8 @@ export const PaymentCreatePayloadSchema = z.object({
   ).default("HTG").openapi({ description: "Currency of the payment", example: "HTG" }),
   provider: z.preprocess(
     (value) => typeof value === "string" ? value.trim().toLowerCase() : value,
-    z.enum(["moncash", "moncash_ussd", "moncash_web", "natcash", "natcash_web", "natcash_ussd", "carte", "card", "paypal", "apple_pay", "google_pay", "crypto", "kobara"]),
-  ).optional().default("kobara").openapi({ description: "Payment provider (case-insensitive): moncash, natcash, card, paypal, apple_pay, google_pay, crypto, or kobara. Defaults to kobara (unified checkout page).", example: "crypto" }),
-  crypto_currency: z.preprocess(
-    (value) => typeof value === "string" ? value.trim().toLowerCase() : value,
-    z.enum(cryptoCurrencyIds),
-  ).optional().openapi({ description: "Optional supported crypto/network ticker. Omit it to let the customer choose on the Kobara checkout.", example: "usdttrc20" }),
+    z.enum(["moncash", "moncash_ussd", "moncash_web", "natcash", "natcash_web", "natcash_ussd", "carte", "card", "paypal", "apple_pay", "google_pay", "kobara"]),
+  ).optional().default("kobara").openapi({ description: "Payment provider (case-insensitive): moncash, natcash, card, paypal, apple_pay, google_pay, or kobara. Defaults to kobara (unified checkout page).", example: "kobara" }),
   white_label: PaymentWhiteLabelSchema,
   description: z.string().optional().openapi({ description: "Description of the payment", example: "Order #12345" }),
   customer: CustomerSchema.optional(),

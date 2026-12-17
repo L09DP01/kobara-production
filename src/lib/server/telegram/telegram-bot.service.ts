@@ -9,15 +9,6 @@ import { getMerchantFundsAvailability } from '@/lib/server/withdrawals/funds-ava
 import { B2BTransferService } from '@/lib/server/transfers/b2b-transfer.service';
 import speakeasy from 'speakeasy';
 import { normalizeSixDigitCode } from '@/lib/two-factor';
-import {
-  isNowPaymentsPayoutConfigured,
-  quoteNowPaymentsPayout,
-} from '@/lib/server/payments/nowpayments';
-import {
-  KOBARA_CRYPTO_CURRENCIES,
-  getCryptoWithdrawalMinimumUsd,
-  getKobaraCryptoCurrency,
-} from '@/lib/nowpayments';
 import { getWithdrawalUserMessage } from '@/lib/withdrawal-error-message';
 import { DOCS_ASSISTANT_URL, isSensitiveSupportRequest } from '@/lib/support-assistant-policy';
 import { safeTelegramHistory } from '@/lib/telegram-support-policy';
@@ -390,11 +381,8 @@ L'équipe de sécurité Kobara — https://kobara.app
       Number(merchant.available_balance_usd || 0),
     );
     const liveAvailableUsd = usdFunds.withdrawableBalance;
-    const cryptoAvailable = Boolean(merchant.has_usd_account)
-      && isNowPaymentsPayoutConfigured()
-      && liveAvailableUsd >= 10;
 
-    if (liveAvailable < 150 && !cryptoAvailable) {
+    if (liveAvailable < 150) {
       if (messageId) {
         await TelegramClient.deleteMessage(chatId, messageId);
       }
@@ -447,9 +435,6 @@ L'équipe de sécurité Kobara — https://kobara.app
     if (liveAvailable >= 150) {
       buttons.push([{ text: '📱 MonCash', callback_data: 'withdraw_method:moncash' }]);
       buttons.push([{ text: '📲 NatCash', callback_data: 'withdraw_method:natcash' }]);
-    }
-    if (cryptoAvailable) {
-      buttons.push([{ text: 'Crypto (compte USD)', callback_data: 'withdraw_method:crypto' }]);
     }
     buttons.push([{ text: '🔙 Retour au Menu Principal', callback_data: 'action:main_menu' }]);
 
@@ -793,69 +778,6 @@ L'équipe de sécurité Kobara — https://kobara.app
     }
 
     // --- DEMANDE DE RETRAIT ---
-    if (state.step === 'withdraw_crypto_amount') {
-      const amount = Number(text.trim().replace(',', '.'));
-      const minimumUsd = getCryptoWithdrawalMinimumUsd(state.cryptoCurrency);
-      if (!Number.isFinite(amount) || amount < minimumUsd || Math.round(amount * 100) / 100 !== amount) {
-        await TelegramClient.sendMessage(chatId, `⚠️ Le montant minimum pour ce réseau est de <b>${minimumUsd} USD</b>. Saisissez un montant avec deux décimales maximum.`, { parse_mode: 'HTML' });
-        return { success: true };
-      }
-
-      try {
-        const quote = await quoteNowPaymentsPayout({ payoutUsd: amount, currency: state.cryptoCurrency });
-        if (quote.totalDebitUsd > Number(state.maxAvailableUsd || 0)) {
-          await TelegramClient.sendMessage(
-            chatId,
-            `⚠️ Le total avec les frais est de <b>${quote.totalDebitUsd.toFixed(2)} USD</b>, mais votre solde retirable est de <b>${Number(state.maxAvailableUsd || 0).toFixed(2)} USD</b>.`,
-            { parse_mode: 'HTML' },
-          );
-          return { success: true };
-        }
-        await this.updateSessionState(chatId, {
-          ...state,
-          step: 'withdraw_crypto_address',
-          amount,
-          cryptoQuote: quote,
-        });
-        const currency = getKobaraCryptoCurrency(state.cryptoCurrency);
-        await TelegramClient.sendMessage(
-          chatId,
-          `💰 <b>Montant :</b> ${amount.toFixed(2)} USD\n🌐 <b>Token et réseau :</b> ${currency?.symbol || state.cryptoCurrency} · ${currency?.network || ''}\n💳 <b>Frais réseau :</b> ${quote.combinedFeeUsd.toFixed(2)} USD\n<b>Total débité :</b> ${quote.totalDebitUsd.toFixed(2)} USD\n\nSaisissez maintenant l'<b>adresse du portefeuille destinataire</b> :`,
-          { parse_mode: 'HTML' },
-        );
-      } catch (error) {
-        const message = getWithdrawalUserMessage(error, {
-          fallback: 'L’estimation du retrait est temporairement indisponible.',
-        });
-        await TelegramClient.sendMessage(
-          chatId,
-          `❌ <b>Estimation indisponible</b>\n\n${this.escapeHtml(message)}\n\nAucun montant n’a été débité.`,
-          { parse_mode: 'HTML' },
-        );
-      }
-      return { success: true };
-    }
-
-    if (state.step === 'withdraw_crypto_address') {
-      const address = text.trim();
-      if (address.length < 8 || /\s/.test(address)) {
-        await TelegramClient.sendMessage(chatId, '⚠️ Adresse invalide. Vérifiez-la puis réessayez.');
-        return { success: true };
-      }
-      const currency = getKobaraCryptoCurrency(state.cryptoCurrency);
-      const nextState = { ...state, receiver: address, method: 'Crypto', sourceCurrency: 'USD' };
-      try {
-        await this.beginWithdrawalSecurity(
-          chatId,
-          merchant,
-          nextState,
-          `Retrait : <b>${Number(state.amount).toFixed(2)} USD</b>\nRéseau : <b>${currency?.symbol || state.cryptoCurrency} · ${currency?.network || ''}</b>\nAdresse : <code>${this.escapeHtml(address)}</code>`,
-        );
-      } catch (error) {
-        await TelegramClient.sendMessage(chatId, `❌ ${this.escapeHtml(error instanceof Error ? error.message : "Impossible d'envoyer le code de sécurité.")}`, { parse_mode: 'HTML' });
-      }
-      return { success: true };
-    }
 
     if (state.step === 'withdraw_phone') {
       const phone = text.replace(/[^0-9]/g, '');
@@ -940,8 +862,6 @@ L'équipe de sécurité Kobara — https://kobara.app
         receiver: state.receiver,
         environment: 'live', // STRICTEMENT LIVE
         description: 'Retrait initié via Telegram Bot',
-        cryptoCurrency: state.method === 'Crypto' ? state.cryptoCurrency : undefined,
-        cryptoExtraId: state.method === 'Crypto' ? state.cryptoExtraId : undefined,
       });
 
       await this.updateSessionState(chatId, {});
@@ -957,11 +877,9 @@ L'équipe de sécurité Kobara — https://kobara.app
         );
       } else {
         const isInstant = withdrawalResult.status === 'completed';
-        const isCrypto = state.method === 'Crypto';
-        const currency = isCrypto ? getKobaraCryptoCurrency(state.cryptoCurrency) : null;
         await TelegramClient.sendMessage(
           chatId,
-          `✅ <b>${isInstant ? 'Retrait effectué avec succès' : 'Demande de retrait enregistrée'}</b>\n\n💰 <b>Montant :</b> ${isCrypto ? `${Number(state.amount).toFixed(2)} USD` : `${Number(state.amount).toLocaleString('fr-HT')} HTG`}\n${isCrypto ? `🌐 <b>Réseau :</b> ${currency?.symbol || state.cryptoCurrency} · ${currency?.network || ''}` : `📱 <b>Destinataire :</b> ${this.escapeHtml(state.receiver)} (${this.escapeHtml(state.method)})`}\n🆔 <b>Statut :</b> ${isInstant ? 'Complété' : 'En traitement'}\n\nVotre solde a été mis à jour.`,
+          `✅ <b>${isInstant ? 'Retrait effectué avec succès' : 'Demande de retrait enregistrée'}</b>\n\n💰 <b>Montant :</b> ${`${Number(state.amount).toLocaleString('fr-HT')} HTG`}\n${`📱 <b>Destinataire :</b> ${this.escapeHtml(state.receiver)} (${this.escapeHtml(state.method)})`}\n🆔 <b>Statut :</b> ${isInstant ? 'Complété' : 'En traitement'}\n\nVotre solde a été mis à jour.`,
           { parse_mode: 'HTML', reply_markup: this.getMainKeyboard() }
         );
       }
@@ -1175,20 +1093,7 @@ L'équipe de sécurité Kobara — https://kobara.app
         await TelegramClient.deleteMessage(chatId, messageId);
       }
 
-      if (method === 'crypto') {
-        const rows = KOBARA_CRYPTO_CURRENCIES.map((currency) => [{
-          text: `${currency.symbol} · ${currency.network} · min. ${getCryptoWithdrawalMinimumUsd(currency.id)} USD`,
-          callback_data: `withdraw_crypto:${currency.id}`,
-        }]);
-        rows.push([{ text: '🔙 Retour', callback_data: 'action:withdraw' }]);
-        await this.updateSessionState(chatId, { ...session, method: 'Crypto', sourceCurrency: 'USD' });
-        await TelegramClient.sendMessage(
-          chatId,
-          `Choisissez le <b>token et le réseau</b>.\n\nSolde USD retirable : <b>${Number(session.maxAvailableUsd || 0).toFixed(2)} USD</b>`,
-          { parse_mode: 'HTML', reply_markup: { inline_keyboard: rows } },
-        );
-        return { success: true };
-      }
+      if (method !== 'moncash' && method !== 'natcash') return { success: true };
 
       const savedNumber = method === 'moncash' ? session.savedMoncash : session.savedNatcash;
 
@@ -1227,31 +1132,6 @@ L'équipe de sécurité Kobara — https://kobara.app
       }
     }
 
-    if (data.startsWith('withdraw_crypto:')) {
-      const currencyId = data.split(':')[1];
-      const currency = getKobaraCryptoCurrency(currencyId);
-      const session = (account.link.session_state || {}) as any;
-      if (!currency) {
-        await TelegramClient.sendMessage(chatId, '⚠️ Ce token ou ce réseau n’est pas disponible.');
-        return { success: true };
-      }
-      if (messageId) {
-        await TelegramClient.deleteMessage(chatId, messageId);
-      }
-      await this.updateSessionState(chatId, {
-        ...session,
-        step: 'withdraw_crypto_amount',
-        method: 'Crypto',
-        sourceCurrency: 'USD',
-        cryptoCurrency: currency.id,
-      });
-      await TelegramClient.sendMessage(
-        chatId,
-        `🌐 Réseau choisi : <b>${currency.symbol} · ${currency.network}</b>\nSolde maximum : <b>${Number(session.maxAvailableUsd || 0).toFixed(2)} USD</b>\nMinimum : <b>${getCryptoWithdrawalMinimumUsd(currency.id)} USD</b>\n\nSaisissez le montant du retrait en USD :`,
-        { parse_mode: 'HTML' },
-      );
-      return { success: true };
-    }
 
     return { success: true };
   }

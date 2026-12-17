@@ -1,5 +1,4 @@
 import { createAdminClient } from '@/utils/supabase/admin';
-import { isNowPaymentsConfigured } from '@/lib/server/payments/nowpayments';
 
 export const MERCHANT_PAYMENT_METHODS = [
   'moncash',
@@ -69,9 +68,12 @@ export async function getMerchantPaymentMethodState(merchantId: string): Promise
   const configured = normalizeMerchantPaymentMethods(settings?.settings_json);
   const {PayPalService}=await import('./paypal')
   const internationalEligible=(await PayPalService.getMerchantUsdAccountState({id:merchantId})).isActive
-  const {stripeMode,approvedCardAccount,MarketplacePendingError}=await import('./stripe')
+  const {stripeClient,approvedCardAccount,MarketplacePendingError}=await import('./stripe')
   let marketplacePending = false;
-  const cards=internationalEligible && !!stripeMode() && !!await approvedCardAccount(merchantId).catch(error => {
+  const cards=internationalEligible && !!await approvedCardAccount(merchantId).then(()=>{
+    stripeClient()
+    return true
+  }).catch(error => {
     marketplacePending = error instanceof MarketplacePendingError;
     return null;
   })
@@ -82,7 +84,7 @@ export async function getMerchantPaymentMethodState(merchantId: string): Promise
     paypal: internationalEligible,
     apple_pay: cards,
     google_pay: cards,
-    crypto: merchant?.has_usd_account === true && isNowPaymentsConfigured(),
+    crypto: false,
   };
   const enabled = MERCHANT_PAYMENT_METHODS.reduce((result, method) => {
     result[method] = configured[method] && eligible[method];

@@ -23,7 +23,7 @@ export interface PaymentRoute {
 }
 
 export interface ApiCheckoutDestinationInput {
-  requestedProvider: PaymentWallet | 'carte' | 'card' | 'paypal' | 'crypto' | 'kobara';
+  requestedProvider: PaymentWallet | 'carte' | 'card' | 'paypal' | 'kobara';
   environment: 'test' | 'live';
   paymentId: string;
   checkoutBaseUrl: string;
@@ -111,7 +111,7 @@ export function sanitizePaymentRedirectUrl(rawUrl: string | null | undefined): s
 export function resolveApiCheckoutUrl(input: ApiCheckoutDestinationInput): string {
   const baseUrl = input.checkoutBaseUrl.replace(/\/$/, '');
 
-  if (input.requestedProvider === 'carte' || input.requestedProvider === 'card' || input.requestedProvider === 'paypal' || input.requestedProvider === 'crypto') {
+  if (input.requestedProvider === 'carte' || input.requestedProvider === 'card' || input.requestedProvider === 'paypal') {
     return input.externalUrl || `${baseUrl}/checkout/${input.paymentId}`;
   }
 

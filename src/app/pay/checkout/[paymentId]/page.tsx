@@ -2,7 +2,6 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { notFound, redirect } from "next/navigation";
 import { getPaymentProviderConfig } from "@/lib/server/payments/gateway";
 import { CheckoutFormClient } from "./CheckoutFormClient";
-import { CryptoCheckout } from './CryptoCheckout';
 import {StripePending} from '@/components/payments/StripeCheckout';
 import { PaymentProcessingLoader } from "@/components/payments/PaymentProcessingLoader";
 import { Lock, ShieldCheck } from "lucide-react";
@@ -30,7 +29,7 @@ export default async function UnifiedCheckoutPage({
     .eq('id', resolvedParams.paymentId)
     .single();
 
-  const cardTest=payment?.environment==='test'&&['carte','stripe'].includes(payment.provider)
+  const cardTest=payment?.environment==='test'&&['carte','stripe','kobara'].includes(payment.provider)
   if (!payment || (payment.environment !== 'live'&&!cardTest)) {
     notFound();
   }
@@ -98,34 +97,7 @@ export default async function UnifiedCheckoutPage({
   }
 
   if(payment.stripe_locked&&resolvedSearchParams.stripe_return==='1')return <StripePending/>
-  if (payment.provider === 'crypto') {
-    const whiteLabel = payment.metadata?.crypto_white_label || {};
-    const merchantName = whiteLabel.label || payment.merchants?.business_name || 'Marchand Kobara';
-    const merchantLogo = whiteLabel.logo_url || payment.merchants?.logo_url || null;
-    const accentColor = whiteLabel.accent_color || '#F95005';
-
-    return (
-      <CryptoCheckout
-        paymentId={payment.id}
-        reference={payment.kobara_reference || payment.id.slice(0, 8)}
-        amountUsd={Number(payment.amount_usd)}
-        merchantName={merchantName}
-        merchantLogo={merchantLogo}
-        accentColor={accentColor}
-        initialCurrency={payment.crypto_pay_currency || payment.metadata?.crypto_currency || null}
-        existingCheckout={payment.nowpayments_payment_id && payment.crypto_pay_currency && payment.crypto_pay_amount && payment.crypto_pay_address ? {
-          providerPaymentId: payment.nowpayments_payment_id,
-          payCurrency: payment.crypto_pay_currency,
-          payAmount: Number(payment.crypto_pay_amount),
-          payAddress: payment.crypto_pay_address,
-          extraId: payment.crypto_pay_extra_id || null,
-          network: payment.nowpayments_payment_payload?.network || null,
-          validUntil: payment.expires_at || payment.nowpayments_payment_payload?.valid_until || null,
-          status: payment.metadata?.nowpayments_status || 'waiting',
-        } : null}
-      />
-    );
-  }
+  if (payment.provider === 'crypto') notFound();
 
   const providerConfig = await getPaymentProviderConfig();
 
@@ -141,7 +113,12 @@ export default async function UnifiedCheckoutPage({
     getMerchantPaymentMethodState(payment.merchant_id),
   ]);
   const allowCardPayment = usdAccount.isActive;
-  const {stripeMode}=await import('@/lib/server/payments/stripe')
+  if(payment.checkout_methods){
+    for(const key of Object.keys(paymentMethods.enabled) as (keyof typeof paymentMethods.enabled)[]){
+      if(!payment.checkout_methods.includes(key))paymentMethods.enabled[key]=false
+    }
+  }
+  const {stripeMode,walletConfig}=await import('@/lib/server/payments/stripe')
   if(cardTest&&stripeMode()!=='test')notFound()
   if(payment.provider==='carte'||payment.provider==='stripe'||cardTest||payment.stripe_locked){
     paymentMethods.enabled.moncash=false
@@ -175,7 +152,6 @@ export default async function UnifiedCheckoutPage({
         <section className="mb-5 flex items-end justify-between gap-4 border-b border-white/10 pb-5">
           <div>
             <p className="mb-1 text-xs font-bold uppercase text-slate-400">Montant à payer</p>
-            {cardTest&&<strong className="text-amber-300">TEST · Aucun débit réel</strong>}
             <p className="text-3xl font-black text-white">{Number(payment.amount).toLocaleString('fr-FR')} <span className="text-base text-orange-500">{payment.currency}</span></p>
           </div>
           {allowCardPayment && payment.currency==='HTG' && (
@@ -186,6 +162,7 @@ export default async function UnifiedCheckoutPage({
         <section className="rounded-lg border border-white/10 bg-[#101827] p-4 sm:p-6">
 
           <CheckoutFormClient
+            wallets={walletConfig(paymentMethods.enabled,Number(payment.amount),payment.currency==='USD'?1:providerConfig.paypal_htg_per_usd)}
             paymentId={payment.id}
             config={providerConfig}
             allowCardPayment={allowCardPayment}

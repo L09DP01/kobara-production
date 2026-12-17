@@ -60,7 +60,6 @@ export async function getSystemHealthChecks(): Promise<HealthCheck[]> {
     ['Amazon SES SMTP marketing', hasSesSmtpConfiguration()],
     ['Resend secours', Boolean(getRuntimeEnvironmentValue('RESEND_API_KEY'))],
     ['PayPal', Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET)],
-    ['Crypto', Boolean(process.env.NOWPAYMENTS_API_KEY)],
   ] as const) checks.push({ name, state: configured ? 'unchecked' : 'unconfigured', detail: configured ? 'À vérifier avec un test de bout en bout' : 'Non configuré' });
   checks.push({ name: 'WhatsApp Kapso', state: process.env.KAPSO_API_KEY ? 'unchecked' : 'unconfigured', detail: process.env.KAPSO_API_KEY ? 'À vérifier avec un message de test' : 'Clé serveur Kapso manquante' });
   return [...checks, ...await Promise.all(remote)];

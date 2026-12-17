@@ -19,7 +19,6 @@ const METHODS: Array<{
   { id: 'paypal', name: 'PayPal', description: 'Paiements depuis un compte PayPal', icon: Landmark },
   { id: 'apple_pay', name: 'Apple Pay', description: 'Paiement rapide sur appareils compatibles', icon: WalletCards },
   { id: 'google_pay', name: 'Google Pay', description: 'Paiement rapide sur appareils compatibles', icon: WalletCards },
-  { id: 'crypto', name: 'Crypto', description: 'Paiements en actifs numériques', icon: WalletCards },
 ];
 
 export function PaymentMethodsSettings({ initialState }: { initialState: MerchantPaymentMethodState }) {

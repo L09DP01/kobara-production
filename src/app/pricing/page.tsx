@@ -5,6 +5,8 @@ import { PublicHeader } from "@/components/marketing/PublicNavigation";
 import { getServerTranslation } from "@/lib/server/i18n";
 import { getPaymentProviderConfig } from "@/lib/server/payments/gateway";
 
+export const dynamic = 'force-dynamic';
+
 export const metadata = { title: "Tarifs", description: "Tarifs Kobara pour MonCash, NatCash, les cartes bancaires et les entreprises.", alternates: { canonical: "https://kobara.app/pricing" } };
 
 export default async function PricingPage() {

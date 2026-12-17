@@ -10,14 +10,12 @@ interface UsdAccountSectionProps {
   isEligible: boolean;
   hasUsdAccount: boolean;
   availableBalanceUsd: number;
-  cryptoEnabled?: boolean;
 }
 
 export default function UsdAccountSection({
   isEligible,
   hasUsdAccount: initialHasUsd,
   availableBalanceUsd: initialBalanceUsd,
-  cryptoEnabled = false,
 }: UsdAccountSectionProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +66,7 @@ export default function UsdAccountSection({
 
         <div>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Acceptez les paiements internationaux par <strong>Carte Bancaire</strong>, <strong>Apple Pay</strong>, <strong>Google Pay</strong>, <strong>PayPal</strong>{cryptoEnabled ? <> et <strong>Crypto</strong></> : null}.
+            Acceptez les paiements internationaux par <strong>Carte Bancaire</strong>, <strong>Apple Pay</strong>, <strong>Google Pay</strong>, <strong>PayPal</strong>.
           </p>
         </div>
 

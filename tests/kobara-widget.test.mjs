@@ -2,6 +2,12 @@ import {readFileSync,existsSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
+test('widget: keep local providers outside the card widget',()=>{
+  const root=node()
+  render('',false)(root,{...payment,available_methods:['card','moncash','natcash']})
+  const links=root.children[0].children
+  assert.deepEqual(links.map(a=>new URL(a.href).searchParams.get('method')),['card'])
+})
 
 function node(){
   return {style:{},children:[],setAttribute(){},replaceChildren(){this.children=[]},

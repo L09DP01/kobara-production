@@ -4,9 +4,18 @@ export function validStripeKeys(mode:string|null,key:string,pk:string,signing:st
   return (mode==='live'||mode==='test')&&key.startsWith('sk_'+mode+'_')&&pk.startsWith('pk_'+mode+'_')&&signing.startsWith('whsec_')
 }
 
-export function cardFee(amount:number){
+export function credentialMode(key:string,pk:string){
+  for(const mode of ['test','live'] as const){
+    if(key.startsWith('sk_'+mode+'_') && pk.startsWith('pk_'+mode+'_') &&
+      key.length>8 && pk.length>8)return mode
+  }
+  return null
+}
+
+export function cardFee(amount:number,bps=350,fixed=80){
   if(!Number.isSafeInteger(amount)||amount>99999999)throw Error('Montant invalide')
-  const fee=Math.round(amount*35/1000)+80
+  if(!Number.isInteger(bps)||bps<0||bps>10000||!Number.isSafeInteger(fixed)||fixed<0)throw Error('Tarif invalide')
+  const fee=Math.round(amount*bps/10000)+fixed
   if(amount<=fee)throw Error('Montant insuffisant')
   return fee
 }

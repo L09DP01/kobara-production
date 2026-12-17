@@ -176,7 +176,7 @@ function ContextVisual({ eyebrow }: { eyebrow: string }) {
         <div className="p-5 sm:p-7">
           <p className="text-sm font-bold">Choisissez votre moyen de paiement</p>
           <div className="mt-5 divide-y divide-[#DDD7D3] border-y border-[#DDD7D3]">
-            {["MonCash", "NatCash", "Crypto"].map((method, index) => (
+            {["MonCash", "NatCash", "Carte bancaire"].map((method, index) => (
               <div key={method} className="flex items-center justify-between py-4"><span className="flex items-center gap-3"><span className={`h-5 w-5 rounded-full border ${index === 0 ? "border-[6px] border-[#F45D2C]" : "border-[#9D9EA3]"}`} /><strong className="text-sm">{method}</strong></span>{index === 0 && <CircleCheck className="h-5 w-5 text-[#F45D2C]" />}</div>
             ))}
           </div>

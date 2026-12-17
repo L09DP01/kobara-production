@@ -155,9 +155,7 @@ export async function handleRequestProxy(request: NextRequest) {
   const isV1Api = url.pathname.startsWith('/api/v1');
   const isVerifiedProviderWebhook = url.pathname === '/api/webhooks/resend-inbound'
     || url.pathname === '/api/webhooks/kapso'
-    || url.pathname === '/api/webhooks/whatsapp'
-    || url.pathname === '/api/webhooks/nowpayments'
-    || url.pathname === '/api/webhooks/nowpayments/payouts';
+    || url.pathname === '/api/webhooks/whatsapp';
   const corsHeaders = isV1Api
     ? getPublicApiCorsHeaders(requestOrigin)
     : requestOrigin === MOBILE_APP_ORIGIN

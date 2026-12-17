@@ -8,9 +8,11 @@ import { PaymentBrandMarks } from '@/components/payments/PaymentBrandMarks';
 import { PayPalExpandedCheckout, type PayPalCheckoutMethod } from './PayPalExpandedCheckout';
 import { processUnifiedCheckout } from './actions';
 import { StripeCheckout } from '@/components/payments/StripeCheckout';
+import {useStripeWallets,type WalletConfig} from '@/components/payments/useStripeWallets'
 import type { MerchantPaymentMethodMap } from '@/lib/server/payments/merchant-payment-methods';
 
 interface Props {
+  wallets?:WalletConfig;
   paymentId: string;
   config: PaymentProviderConfig;
   defaultName?: string;
@@ -39,6 +41,7 @@ function initialSelection(value: string | undefined, enabled: boolean): Checkout
 }
 
 export function CheckoutFormClient({
+  wallets,
   paymentId,
   config,
   defaultName,
@@ -57,7 +60,8 @@ export function CheckoutFormClient({
     if (enabledPaymentMethods.card) return 'card';
     return 'paypal';
   });
-  const [eligibility, setEligibility] = useState<Eligibility>(initialEligibility);
+  const [baseEligibility, setEligibility] = useState<Eligibility>(initialEligibility);
+  const eligibility={...baseEligibility,...useStripeWallets(wallets)};
   const [phone, setPhone] = useState(defaultPhone || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -56,7 +56,7 @@ test('API payment providers are case-insensitive', () => {
   assert.equal(PaymentCreatePayloadSchema.parse({ ...basePayload, provider: 'NATCASH' }).provider, 'natcash');
   assert.equal(PaymentCreatePayloadSchema.parse({ ...basePayload, provider: 'MonCash' }).provider, 'moncash');
   assert.equal(PaymentCreatePayloadSchema.parse({ ...basePayload, provider: 'KOBARA' }).provider, 'kobara');
-  assert.equal(PaymentCreatePayloadSchema.parse({ ...basePayload, provider: 'CRYPTO' }).provider, 'crypto');
+  assert.equal(PaymentCreatePayloadSchema.safeParse({ ...basePayload, provider: 'CRYPTO' }).success, false);
 });
 
 test('API payment responses expose current and legacy checkout URL fields', () => {

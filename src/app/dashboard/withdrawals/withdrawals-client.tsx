@@ -3,11 +3,10 @@
 import { ModalFrame } from '@/components/ui/modal-frame';
 
 import { useEffect, useState } from 'react';
-import { quoteCryptoWithdrawalAction, requestWithdrawal, sendWithdrawalOtpAction } from './actions';
+import { requestWithdrawal, sendWithdrawalOtpAction } from './actions';
 import { executeB2BTransfer } from './b2b-actions';
 import { QRCodeSVG } from 'qrcode.react';
 import { calculateWithdrawalQuote } from '@/lib/withdrawal-currency';
-import { KOBARA_CRYPTO_CURRENCIES, getCryptoWithdrawalMinimumUsd } from '@/lib/nowpayments';
 
 function getWithdrawalMethodDisplay(methodOrProvider?: string | null): string {
   if (!methodOrProvider) return 'MonCash';
@@ -37,7 +36,6 @@ export function WithdrawalsClient({
   savedMoncashNumber = '',
   exchangeRate = 130,
   usdAccountActive = false,
-  cryptoPayoutEnabled = false,
 }: {
   withdrawals: any[],
   merchant: any,
@@ -46,7 +44,6 @@ export function WithdrawalsClient({
   savedMoncashNumber?: string,
   exchangeRate?: number,
   usdAccountActive?: boolean;
-  cryptoPayoutEnabled?: boolean;
 }) {
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -58,11 +55,6 @@ export function WithdrawalsClient({
   const [accountCurrency, setAccountCurrency] = useState<'HTG' | 'USD'>('HTG');
   const [receiver, setReceiver] = useState(savedMoncashNumber);
   const [saveNumber, setSaveNumber] = useState(false);
-  const [cryptoCurrency, setCryptoCurrency] = useState('usdttrc20');
-  const [cryptoExtraId, setCryptoExtraId] = useState('');
-  const [cryptoQuote, setCryptoQuote] = useState<any>(null);
-  const [cryptoQuoteLoading, setCryptoQuoteLoading] = useState(false);
-  const [cryptoQuoteError, setCryptoQuoteError] = useState('');
   const [code2fa, setCode2fa] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -71,42 +63,11 @@ export function WithdrawalsClient({
   const activeHtgBalance = Number(merchant.withdrawable_balance ?? totalHtgBalance);
   const activeUsdBalance = Number(merchant.available_balance_usd || 0);
   const isUsdMethod = method === 'Zelle' || method === 'PayPal';
-  const isCryptoMethod = method === 'Crypto';
   const selectedCurrency = accountCurrency;
   const activeBalance = accountCurrency === 'USD' ? activeUsdBalance : activeHtgBalance;
-  const selectedCryptoMinimum = getCryptoWithdrawalMinimumUsd(cryptoCurrency as Parameters<typeof getCryptoWithdrawalMinimumUsd>[0]);
   const quote = calculateWithdrawalQuote({ amount: Number(amount || 0), method, sourceCurrency: accountCurrency, exchangeRate });
   const { payoutCurrency, feeRate, payoutAmount: estimatedPayout } = quote;
 
-  useEffect(() => {
-    if (!isModalOpen || step !== 'details' || !isCryptoMethod || !amount) {
-      return;
-    }
-    const withdrawalAmount = Number(amount);
-    if (!Number.isFinite(withdrawalAmount) || withdrawalAmount < selectedCryptoMinimum) {
-      return;
-    }
-
-    let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      setCryptoQuoteLoading(true);
-      setCryptoQuoteError('');
-      const result = await quoteCryptoWithdrawalAction(withdrawalAmount, cryptoCurrency);
-      if (cancelled) return;
-      if (result?.error || !result?.quote) {
-        setCryptoQuote(null);
-        setCryptoQuoteError(result?.error || 'Estimation crypto indisponible.');
-      } else {
-        setCryptoQuote(result.quote);
-      }
-      setCryptoQuoteLoading(false);
-    }, 450);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [amount, cryptoCurrency, isCryptoMethod, isModalOpen, selectedCryptoMinimum, step]);
 
   const handleInitialSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,7 +88,7 @@ export function WithdrawalsClient({
       setErrorMsg('Le montant maximal par retrait est de 75 000 HTG ou son équivalent en USD.');
       return;
     }
-    if (method !== 'B2B' && !isCryptoMethod && payoutCurrency === 'USD' && estimatedPayout < 10) {
+    if (method !== 'B2B' && payoutCurrency === 'USD' && estimatedPayout < 10) {
       setErrorMsg('Le montant net reçu doit être d’au moins 10 USD.');
       return;
     }
@@ -154,11 +115,6 @@ export function WithdrawalsClient({
 
     try {
       setLoading(true);
-      if (isCryptoMethod) {
-        const quoteResult = await quoteCryptoWithdrawalAction(Number(amount), cryptoCurrency);
-        if (quoteResult?.error || !quoteResult?.quote) throw new Error(quoteResult?.error || 'Estimation crypto indisponible.');
-        setCryptoQuote(quoteResult.quote);
-      }
       if (twoFactorMethod === 'email' || twoFactorMethod === 'none') {
         const otpRes = await sendWithdrawalOtpAction(Number(amount), method);
         if (otpRes?.error) {
@@ -181,10 +137,6 @@ export function WithdrawalsClient({
       setErrorMsg("Veuillez saisir le code de sécurité.");
       return;
     }
-    if (isCryptoMethod && !receiver.trim()) {
-      setErrorMsg("L'adresse du portefeuille crypto est requise.");
-      return;
-    }
 
     try {
       setLoading(true);
@@ -192,7 +144,7 @@ export function WithdrawalsClient({
       if (method === 'B2B') {
         res = await executeB2BTransfer(Number(amount), receiver, code2fa);
       } else {
-        res = await requestWithdrawal(Number(amount), method, receiver, code2fa, accountCurrency, saveNumber, isCryptoMethod ? cryptoCurrency : undefined, isCryptoMethod ? cryptoExtraId : undefined);
+        res = await requestWithdrawal(Number(amount), method, receiver, code2fa, accountCurrency, saveNumber);
       }
 
       if (res?.error) {
@@ -211,7 +163,6 @@ export function WithdrawalsClient({
 
       setAmount('');
       setReceiver('');
-      setCryptoQuote(null);
 
       const successMessage = (res as any)?.status === 'completed'
         ? "Votre retrait a été effectué avec succès."
@@ -232,9 +183,6 @@ export function WithdrawalsClient({
     setStep('details');
     setCode2fa('');
     setErrorMsg('');
-    setCryptoQuote(null);
-    setCryptoQuoteLoading(false);
-    setCryptoQuoteError('');
   };
 
   const completedWithdrawals = withdrawals.filter(w => w.status === 'completed' || w.status === 'paid');
@@ -320,12 +268,12 @@ export function WithdrawalsClient({
               <h2 className="mt-3 text-3xl font-bold text-white">
                 ${activeUsdBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-sm text-slate-500">USD</span>
               </h2>
-              <p className="mt-2 text-xs text-slate-500">Carte, PayPal, Apple Pay, Google Pay{cryptoPayoutEnabled ? ' et crypto' : ''}</p>
+              <p className="mt-2 text-xs text-slate-500">Carte, PayPal, Apple Pay, Google Pay</p>
             </div>
             <span className="material-symbols-outlined rounded-lg bg-blue-500/10 p-2.5 text-blue-400">payments</span>
           </div>
           <div className="mt-6">
-            <button onClick={() => { setAccountCurrency('USD'); setMethod(cryptoPayoutEnabled ? 'Crypto' : 'PayPal'); setReceiver(''); setIsModalOpen(true); }} disabled={activeUsdBalance <= 0} className="min-h-10 rounded-lg bg-blue-500 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-40">Utiliser ce compte</button>
+            <button onClick={() => { setAccountCurrency('USD'); setMethod('PayPal'); setReceiver(''); setIsModalOpen(true); }} disabled={activeUsdBalance <= 0} className="min-h-10 rounded-lg bg-blue-500 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-40">Utiliser ce compte</button>
           </div>
           <p className="mt-3 text-xs text-slate-500">Traitement manuel après vérification, généralement sous 1 à 3 jours ouvrables.</p>
         </article>}
@@ -368,12 +316,12 @@ export function WithdrawalsClient({
           <div className="bg-[#131B2C] border border-white/10 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
             <div className="bg-gradient-to-r from-[#1a1a2e] to-[#16213e] p-5">
               <h2 className="text-lg font-bold text-white">
-                {step === 'details' ? 'Initier un Retrait' : isCryptoMethod ? 'Destination et sécurité' : 'Vérification de sécurité'}
+                {step === 'details' ? 'Initier un Retrait' : 'Vérification de sécurité'}
               </h2>
               <p className="text-white/50 text-xs mt-1">
                 {step === 'details'
                   ? 'Choisissez le compte à débiter, puis votre moyen de réception.'
-                  : isCryptoMethod ? 'Vérifiez le réseau, l’adresse et votre code avant l’envoi.' : 'Veuillez confirmer votre identité pour valider ce retrait'}
+                  : 'Veuillez confirmer votre identité pour valider ce retrait'}
               </p>
             </div>
 
@@ -394,7 +342,6 @@ export function WithdrawalsClient({
                         type="button"
                         onClick={() => {
                           setAccountCurrency('HTG');
-                          if (method === 'Crypto') setMethod('MonCash');
                         }}
                         className={`min-h-12 rounded-md px-3 text-left transition-colors ${accountCurrency === 'HTG' ? 'bg-orange-500 text-white' : 'text-slate-300 hover:bg-white/5'}`}
                       >
@@ -419,9 +366,6 @@ export function WithdrawalsClient({
                       value={amount}
                       onChange={(e) => {
                         setAmount(e.target.value === '' ? '' : Number(e.target.value));
-                        setCryptoQuote(null);
-                        setCryptoQuoteLoading(false);
-                        setCryptoQuoteError('');
                       }}
                       placeholder="1000.00"
                       max={activeBalance}
@@ -430,7 +374,7 @@ export function WithdrawalsClient({
                       className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all"
                       required
                     />
-                    {amount && Number(amount) > 0 && method !== 'B2B' && !isCryptoMethod && (
+                    {amount && Number(amount) > 0 && method !== 'B2B' && (
                       <div className="mt-3 p-4 bg-white/5 rounded-xl border border-white/10 space-y-2">
                         <div className="flex justify-between text-sm text-slate-400">
                           <span>Compte débité</span>
@@ -450,16 +394,6 @@ export function WithdrawalsClient({
                           <span>Montant net à recevoir</span>
                           <span className="text-green-400">{formatWithdrawalAmount(estimatedPayout, payoutCurrency)}</span>
                         </div>
-                      </div>
-                    )}
-                    {amount && Number(amount) > 0 && isCryptoMethod && (
-                      <div className="mt-3 space-y-2 rounded-lg border border-white/10 bg-white/5 p-4">
-                        <div className="flex justify-between text-sm text-slate-400"><span>Montant du retrait</span><span>{formatWithdrawalAmount(Number(amount), 'USD')}</span></div>
-                        <div className="flex justify-between text-sm text-orange-400"><span>Frais réseau</span><span>{cryptoQuote ? formatWithdrawalAmount(cryptoQuote.combinedFeeUsd, 'USD') : cryptoQuoteLoading ? 'Calcul en cours…' : '—'}</span></div>
-                        <div className="flex justify-between border-t border-white/10 pt-2 font-bold text-white"><span>Total débité</span><span>{cryptoQuote ? formatWithdrawalAmount(cryptoQuote.totalDebitUsd, 'USD') : '—'}</span></div>
-                        {(cryptoQuoteError || (!cryptoQuoteLoading && Number(amount) > 0 && Number(amount) < selectedCryptoMinimum)) && (
-                          <p className="pt-1 text-xs text-red-400">{cryptoQuoteError || `Minimum : ${selectedCryptoMinimum} USD sur ce réseau.`}</p>
-                        )}
                       </div>
                     )}
                     {amount && Number(amount) > 0 && method === 'B2B' && (
@@ -483,8 +417,6 @@ export function WithdrawalsClient({
                         const nextMethod = e.target.value;
                         setMethod(nextMethod);
                         if (nextMethod === 'B2B') setAccountCurrency('HTG');
-                        if (nextMethod === 'Crypto') setAccountCurrency('USD');
-                        setCryptoQuote(null);
                       }}
                       className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all [&>option]:bg-[#131B2C]"
                     >
@@ -492,7 +424,6 @@ export function WithdrawalsClient({
                       <option value="NatCash">NatCash</option>
                       {usdAccountActive && <option value="Zelle">Zelle (USD, traitement manuel)</option>}
                       {usdAccountActive && <option value="PayPal">PayPal (USD, traitement manuel)</option>}
-                      {usdAccountActive && cryptoPayoutEnabled && <option value="Crypto">Crypto</option>}
                       <option value="B2B">Transfert B2B (Gratuit)</option>
                       <option value="Sogebank" disabled>Sogebank (Bientôt)</option>
                       <option value="Unibank" disabled>Unibank (Bientôt)</option>
@@ -528,16 +459,6 @@ export function WithdrawalsClient({
                     </div>
                   )}
 
-                  {isCryptoMethod && (
-                    <div>
-                      <div>
-                        <label className="mb-1.5 block text-xs font-bold text-slate-400">Crypto et réseau</label>
-                        <select value={cryptoCurrency} onChange={(event) => { setCryptoCurrency(event.target.value); setCryptoQuote(null); setCryptoQuoteLoading(false); setCryptoQuoteError(''); }} className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-white outline-none focus:border-orange-500 [&>option]:bg-[#131B2C]">
-                          {KOBARA_CRYPTO_CURRENCIES.map((currency) => <option key={currency.id} value={currency.id}>{currency.symbol} · {currency.network} · min. {getCryptoWithdrawalMinimumUsd(currency.id)} USD</option>)}
-                        </select>
-                      </div>
-                    </div>
-                  )}
 
                   {(method === 'MonCash' || method === 'NatCash') && (
                     <div>
@@ -571,7 +492,7 @@ export function WithdrawalsClient({
                     </button>
                     <button
                       type="submit"
-                      disabled={loading || (isCryptoMethod && cryptoQuoteLoading)}
+                      disabled={loading}
                       className="px-6 py-2.5 bg-orange-500 text-white rounded-xl hover:bg-orange-600 disabled:opacity-50 transition-all text-sm font-bold shadow-sm"
                     >
                       {loading ? 'Traitement...' : 'Continuer'}
@@ -580,26 +501,6 @@ export function WithdrawalsClient({
                 </form>
               ) : (
                 <form onSubmit={handleFinalSubmit} className="space-y-4">
-                  {isCryptoMethod && (
-                    <div className="space-y-4 rounded-lg border border-white/10 bg-white/[0.03] p-4">
-                      <div className="flex items-center justify-between gap-3 text-sm">
-                        <span className="text-slate-400">Réseau sélectionné</span>
-                        <span className="font-bold text-white">{KOBARA_CRYPTO_CURRENCIES.find((currency) => currency.id === cryptoCurrency)?.symbol} · {KOBARA_CRYPTO_CURRENCIES.find((currency) => currency.id === cryptoCurrency)?.network}</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-3 text-sm">
-                        <span className="text-slate-400">Total débité</span>
-                        <span className="font-bold text-white">{cryptoQuote ? formatWithdrawalAmount(cryptoQuote.totalDebitUsd, 'USD') : '—'}</span>
-                      </div>
-                      <div>
-                        <label className="mb-1.5 block text-xs font-bold text-slate-400">Adresse du portefeuille</label>
-                        <input value={receiver} onChange={(event) => setReceiver(event.target.value)} autoComplete="off" spellCheck={false} placeholder="Adresse de réception" className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-white outline-none focus:border-orange-500" required />
-                      </div>
-                      <div>
-                        <label className="mb-1.5 block text-xs font-bold text-slate-400">Memo / Tag (si requis)</label>
-                        <input value={cryptoExtraId} onChange={(event) => setCryptoExtraId(event.target.value)} autoComplete="off" placeholder="Optionnel" className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-white outline-none focus:border-orange-500" />
-                      </div>
-                    </div>
-                  )}
                   <div className="pt-2">
                     <label className="block text-xs text-slate-400 font-bold mb-1.5">
                       Code de sécurité ({(twoFactorMethod === 'totp') ? 'App Authenticator' : 'E-mail'})

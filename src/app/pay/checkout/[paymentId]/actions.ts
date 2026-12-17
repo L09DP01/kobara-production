@@ -62,6 +62,7 @@ async function processUnifiedCheckoutInternal(formData: FormData) {
   }
 
   if(payment.stripe_locked || provider==='carte'||provider==='paypal')throw Error('Utilisez le formulaire sécurisé.')
+  if(payment.checkout_methods&&!payment.checkout_methods.includes(provider))throw Error('Moyen non autorisé.')
   if (payment.status !== 'pending') {
     throw new Error("Ce paiement n'est plus en attente");
   }

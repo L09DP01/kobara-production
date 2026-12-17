@@ -3,6 +3,8 @@ import {getCurrentUserAndMerchant} from '@/utils/supabase/auth-helper'
 import {createAdminClient} from '@/utils/supabase/admin'
 import {requireAdmin} from '@/lib/auth/require-admin'
 import {revalidatePath} from 'next/cache'
+import {connectStatus} from '@/lib/server/payments/stripe'
+import {getRuntimeEnvironmentValue as env} from '@/lib/server/runtime-env'
 import {cardAccount,stripeClient,stripeMode} from '@/lib/server/payments/stripe'
 import {profile,step,submit,approve,terms,version} from '@/lib/card-consent.mjs'
 
@@ -29,20 +31,30 @@ export async function configureCards(action:string='state',data:Record<string,un
       if(typeof data.shop!=='string'||data.shop.length>500||typeof data.activity!=='string'||data.activity.length>1500)throw Error()
       submit(p,data)
       p.owner=user.id
+    }else if(action==='disconnect'){
+      if(country!=='US'||p.mode!=='connect'||!p.account)throw Error()
+      p.disconnected=true
+      p.ready=false
     }else if(action==='connect'){
-      if(country!=='US'||p.status!=='pending'||p.mode!=='connect')throw Error()
+      if(country!=='US'||!['pending','approved'].includes(p.status)||p.mode!=='connect')throw Error()
       const {stripe}=stripeClient()
       p.account??=(await stripe.accounts.create({type:'standard',country:'US'},{idempotencyKey:'kobara-onboard-'+mode+'-'+id})).id
       const account=await stripe.accounts.retrieve(p.account)
-      p.ready=account.country==='US' && account.charges_enabled && account.payouts_enabled && account.capabilities?.transfers==='active'
+      Object.assign(p,connectStatus(account),{disconnected:false})
       if(!p.ready){
-        const back='https://dashboard.kobara.app/settings'
+        const back=env('STRIPE_CONNECT_REDIRECT_URI')||'https://dashboard.kobara.app/settings'
+        if(new URL(back).protocol!=='https:')throw Error()
         url=(await stripe.accountLinks.create({account:p.account,type:'account_onboarding',refresh_url:back,return_url:back})).url
       }
     }else if(action!=='state')throw Error()
-    if(action!=='state')await persist(id,mode,revision,p)
+    if(action!=='state'){
+      await persist(id,mode,revision,p)
+      revalidatePath('/dashboard/settings')
+    }
     if(action==='submit'||action==='connect')revalidatePath('/system-core','layout')
     return {status:String(p.status),index:Number(p.progress.length),country,version,mode,url,
+      charges:!!p.charges,payouts:!!p.payouts,linked:!!p.account&&!p.disconnected,
+      requirements:(p.requirements||[]).join(', '),usesConnect:p.mode==='connect',
       connect:p.mode==='connect'&&!p.ready,sections:terms.map(row=>row.slice(0,3).map(String))}
   }catch{
     return {error:action==='read'?'Terminez la lecture et vérifiez votre réponse.':'Opération impossible. Vérifiez les informations et actualisez la page.'} as const

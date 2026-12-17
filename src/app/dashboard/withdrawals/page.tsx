@@ -4,7 +4,6 @@ import { getCurrentUserAndMerchant } from "@/utils/supabase/auth-helper";
 import { WithdrawalsClient } from "./withdrawals-client";
 import { getPaymentProviderConfig } from "@/lib/server/payments/gateway";
 import { PayPalService } from "@/lib/server/payments/paypal";
-import { isNowPaymentsConfigured, isNowPaymentsPayoutConfigured } from "@/lib/server/payments/nowpayments";
 import { getMerchantFundsAvailability } from "@/lib/server/withdrawals/funds-availability";
 
 export default async function WithdrawalsPage() {
@@ -44,7 +43,7 @@ export default async function WithdrawalsPage() {
   const exchangeRate = Number(providerConfig.paypal_htg_per_usd || 130);
   const usdAccount = await PayPalService.getMerchantUsdAccountState(merchant);
   const usdBalanceActive = Boolean(merchant.has_usd_account)
-    && (usdAccount.isActive || isNowPaymentsConfigured());
+    && (usdAccount.isActive);
   const htgFunds = await getMerchantFundsAvailability(merchant.id, 'live', 'HTG', Number(merchant.available_balance || 0));
   const usdFunds = await getMerchantFundsAvailability(merchant.id, 'live', 'USD', Number(merchant.available_balance_usd || 0));
   const safeMerchant = {
@@ -62,6 +61,5 @@ export default async function WithdrawalsPage() {
     userEmail={user.email!}
     savedMoncashNumber={savedMoncashNumber}
     exchangeRate={exchangeRate}
-    cryptoPayoutEnabled={isNowPaymentsPayoutConfigured()}
   />;
 }
