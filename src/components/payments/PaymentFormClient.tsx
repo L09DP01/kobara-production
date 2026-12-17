@@ -5,7 +5,7 @@ import { Lock, ChevronDown, AlertCircle, ShieldCheck, Coins } from "lucide-react
 import { PaymentProviderConfig } from "@/types/payment-provider";
 import { getNatcashProcessor, normalizePaymAmount } from "@/lib/payment-routing";
 import { PayPalExpandedCheckout, type PayPalCheckoutMethod } from "@/app/pay/checkout/[paymentId]/PayPalExpandedCheckout";
-import {StripeCheckout} from './StripeCheckout';
+import {StripeCheckout, useDeviceWallet} from './StripeCheckout';
 import { PaymentBrandMarks } from "@/components/payments/PaymentBrandMarks";
 import type { MerchantPaymentMethodMap } from '@/lib/server/payments/merchant-payment-methods';
 
@@ -35,7 +35,6 @@ export default function PaymentFormClient({
   providerConfig,
   transactionFeePercent,
   allowCardPayment = false,
-  stripePreview,
   allowCryptoPayment = false,
   enabledPaymentMethods,
   paymentsBlocked = false,
@@ -46,7 +45,6 @@ export default function PaymentFormClient({
   providerConfig: PaymentProviderConfig,
   transactionFeePercent: number,
   allowCardPayment?: boolean,
-  stripePreview?: MerchantPaymentMethodMap,
   allowCryptoPayment?: boolean,
   enabledPaymentMethods: MerchantPaymentMethodMap,
   paymentsBlocked?: boolean,
@@ -56,12 +54,13 @@ export default function PaymentFormClient({
     : providerConfig.paym_moncash_web || providerConfig.paym_moncash_ussd);
   const natcashProcessor = getNatcashProcessor(providerConfig);
   const natcashAvailable = enabledPaymentMethods.natcash && natcashProcessor !== null;
+  const cryptoAvailable = allowCryptoPayment && enabledPaymentMethods.crypto;
   const cardAvailable = allowCardPayment && enabledPaymentMethods.card;
   const paypalAvailable = allowCardPayment && enabledPaymentMethods.paypal;
 
   // Selected method in the list: card, PayPal, local wallets, crypto, or the device wallet.
   const [selectedMethod, setSelectedMethod] = useState<string>(
-    cardAvailable ? 'card' : paypalAvailable ? 'paypal' : moncashAvailable ? 'moncash' : 'natcash'
+    cardAvailable ? 'card' : paypalAvailable ? 'paypal' : moncashAvailable ? 'moncash' : natcashAvailable ? 'natcash' : cryptoAvailable ? 'crypto' : 'apple_google_pay'
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [clientError, setClientError] = useState<string | null>(null);
@@ -101,9 +100,9 @@ export default function PaymentFormClient({
     setIsSubmitting(true);
   };
 
-  const isAppleDevice = /iPhone|iPad|Macintosh/i.test(globalThis.navigator?.userAgent || '');
-  const walletAvailable = allowCardPayment && (isAppleDevice ? enabledPaymentMethods.apple_pay : enabledPaymentMethods.google_pay);
-  const cryptoAvailable = allowCryptoPayment && enabledPaymentMethods.crypto;
+  const wallet = useDeviceWallet(enabledPaymentMethods);
+  const isAppleDevice = wallet === 'apple_pay';
+  const walletAvailable = allowCardPayment && !!wallet;
   const hasAvailableMethod = moncashAvailable || natcashAvailable || cardAvailable || paypalAvailable || walletAvailable || cryptoAvailable;
   const backendProvider = selectedMethod === 'apple_google_pay'
     ? (isAppleDevice ? 'apple_pay' : 'google_pay')
@@ -147,6 +146,9 @@ export default function PaymentFormClient({
             ? "Impossible d'initialiser le paiement. Veuillez actualiser la page et réessayer."
             : message);
         }
+      }}
+      onChangeCapture={() => {
+        if (internationalPaymentId) setInternationalPaymentId(null);
       }}
       onSubmit={handleSubmit}
       className="space-y-5"
@@ -294,17 +296,6 @@ export default function PaymentFormClient({
         </h3>
 
         <div className="grid gap-3 lg:grid-cols-2">
-          {stripePreview && (['card', isAppleDevice ? 'apple_pay' : 'google_pay'] as const).map(method =>
-            stripePreview[method] && (
-              <button key={method} type="button" disabled className="flex items-center justify-between gap-2 rounded-xl border border-slate-700 p-4 text-left text-slate-300">
-                <span className="text-sm font-bold">
-                  {method === 'card' ? 'Carte bancaire' : method === 'apple_pay' ? 'Apple Pay' : 'Google Pay'}
-                  <span className="block text-xs font-normal text-slate-400">Test uniquement · Indisponible sur ce lien réel</span>
-                </span>
-                <PaymentBrandMarks method={method} />
-              </button>
-            )
-          )}
           {/* 1. CARTE BANCAIRE (DÉBIT / CRÉDIT) */}
           {cardAvailable && (
             <>
@@ -513,7 +504,7 @@ export default function PaymentFormClient({
       {(!internationalPaymentId || !isInternationalMethod) && (
         <button
           type="submit"
-          disabled={paymentsBlocked || isSubmitting || !hasAvailableMethod}
+          disabled={paymentsBlocked || isSubmitting || !hasAvailableMethod || (selectedMethod === 'apple_google_pay' && !walletAvailable)}
           className="relative flex h-14 w-full items-center justify-center gap-2 overflow-hidden rounded-lg bg-[#F95005] px-4 text-base font-bold text-white transition-colors hover:bg-[#ff6420] disabled:cursor-not-allowed disabled:opacity-70"
         >
           <Lock size={18} />

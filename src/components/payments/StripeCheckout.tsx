@@ -3,8 +3,24 @@ import {useEffect,useRef,useState} from 'react'
 import {loadStripe,type StripePaymentElement,type StripeExpressCheckoutElement} from '@stripe/stripe-js'
 import {createPortal} from 'react-dom'
 
+export function useDeviceWallet(enabledPaymentMethods: { apple_pay: boolean; google_pay: boolean }) {
+  const [wallet, setWallet] = useState<'apple_pay' | 'google_pay' | null>(null);
+  useEffect(() => {
+    const apple = (window as Window & { ApplePaySession?: { canMakePayments(): boolean } }).ApplePaySession;
+    try {
+      if (enabledPaymentMethods.apple_pay && apple?.canMakePayments()) {
+        setWallet('apple_pay');
+        return;
+      }
+    } catch { /* Apple Pay unavailable in this context */ }
+    setWallet(enabledPaymentMethods.google_pay && !/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'google_pay' : null);
+  }, [enabledPaymentMethods.apple_pay, enabledPaymentMethods.google_pay]);
+  return wallet;
+}
+
 export function StripeCheckout({paymentId,method,openOnMount=false}:{paymentId:string;method:string;openOnMount?:boolean}){
-  const [open,setOpen]=useState(openOnMount)
+  const [open,setOpen]=useState(false)
+  useEffect(()=>{if(openOnMount)setOpen(true)},[openOnMount])
   const [message,setMessage]=useState('')
   const [label,setLabel]=useState('')
   const [busy,setBusy]=useState(false)

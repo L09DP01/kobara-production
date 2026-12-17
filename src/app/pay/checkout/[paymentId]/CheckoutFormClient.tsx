@@ -7,7 +7,7 @@ import { getNatcashProcessor } from '@/lib/payment-routing';
 import { PaymentBrandMarks } from '@/components/payments/PaymentBrandMarks';
 import { PayPalExpandedCheckout, type PayPalCheckoutMethod } from './PayPalExpandedCheckout';
 import { processUnifiedCheckout } from './actions';
-import { StripeCheckout } from '@/components/payments/StripeCheckout';
+import { StripeCheckout, useDeviceWallet } from '@/components/payments/StripeCheckout';
 import type { MerchantPaymentMethodMap } from '@/lib/server/payments/merchant-payment-methods';
 
 interface Props {
@@ -55,15 +55,23 @@ export function CheckoutFormClient({
     if (enabledPaymentMethods.moncash) return 'moncash';
     if (enabledPaymentMethods.natcash) return 'natcash';
     if (enabledPaymentMethods.card) return 'card';
-    return 'paypal';
+    if (enabledPaymentMethods.paypal) return 'paypal';
+    return enabledPaymentMethods.apple_pay ? 'apple_pay' : 'google_pay';
   });
-  const [eligibility, setEligibility] = useState<Eligibility>(initialEligibility);
+  const wallet = useDeviceWallet(enabledPaymentMethods);
+  const [paypalReady, setPaypalReady] = useState(true);
+  const eligibility: Eligibility = {
+    ...initialEligibility,
+    paypal: paypalReady,
+    apple_pay: wallet === 'apple_pay',
+    google_pay: wallet === 'google_pay',
+  };
   const [phone, setPhone] = useState(defaultPhone || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const onEligibilityChange = useCallback((next: Eligibility) => {
-    setEligibility({...initialEligibility,paypal:next.paypal});
+    setPaypalReady(next.paypal);
   }, []);
   const onPayPalError = useCallback((message: string | null) => setError(message), []);
 
@@ -128,7 +136,7 @@ export function CheckoutFormClient({
             </label>
             {selectedMethod === option.id && (
               <div className="border-t border-white/10 bg-[#0A1120] p-4">
-                {option.id!=='paypal'?<StripeCheckout paymentId={paymentId} method={option.id}/>:<PayPalExpandedCheckout
+                {option.id!=='paypal'?<StripeCheckout paymentId={paymentId} method={option.id} openOnMount={initialMethod===option.id}/>:<PayPalExpandedCheckout
                   paymentId={paymentId}
                   selectedMethod={option.id}
                   customerName={defaultName}

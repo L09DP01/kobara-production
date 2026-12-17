@@ -160,9 +160,14 @@ export async function POST(request: NextRequest) {
       const {stripeMode}=await import('@/lib/server/payments/stripe')
       const {enabled}=await getMerchantPaymentMethodState(merchantId)
       availableMethods=(['card','apple_pay','google_pay','paypal'] as const)
-        .filter(key=>enabled[key]&&(key==='paypal'||stripeMode()===environment))
+        .filter(key=>enabled[key]&&(key==='paypal' ? environment==='live' : stripeMode()===environment))
     }
-    if (availableMethods?!availableMethods.includes(rawProvider==='carte'?'card':rawProvider):!await isMerchantPaymentMethodEnabled(merchantId, rawProvider)) {
+    const cardGroup = rawProvider === 'carte' || rawProvider === 'card';
+    const requestedMethod = cardGroup ? availableMethods?.[0] : rawProvider;
+    const allowed = availableMethods
+      ? !!requestedMethod && availableMethods.includes(requestedMethod)
+      : await isMerchantPaymentMethodEnabled(merchantId, rawProvider);
+    if (!allowed) {
       return NextResponse.json({
         status: 'error',
         error: 'payment_method_not_enabled',
@@ -377,6 +382,9 @@ export async function POST(request: NextRequest) {
     
     const feeAmount = parseFloat((paymentAmount * feePercent).toFixed(2));
     const netAmount = parseFloat((paymentAmount - feeAmount).toFixed(2));
+    const estimatedAmountUsd = isCard
+      ? convertPaymentAmountToUsd(paymentAmount, currency, paymentProviderConfig.paypal_htg_per_usd)
+      : undefined;
     const amountUsd = isCrypto
       ? convertPaymentAmountToUsd(paymentAmount, currency, paymentProviderConfig.paypal_htg_per_usd)
       : null;
@@ -431,7 +439,7 @@ export async function POST(request: NextRequest) {
             customer_email: customer?.email || null,
             customer_phone: customer?.phone,
             requested_payment_source: isCard
-              ? (rawProvider === 'apple_pay' || rawProvider === 'google_pay' || rawProvider === 'paypal' ? rawProvider : 'card')
+              ? requestedMethod
               : isCrypto ? 'crypto' : undefined,
             crypto_currency: isCrypto ? crypto_currency || null : undefined,
             crypto_white_label: isCrypto && white_label ? white_label : undefined,
@@ -503,9 +511,7 @@ export async function POST(request: NextRequest) {
       externalUrl: paymentUrl,
     });
     if (provider === 'carte') {
-      const checkoutMethod = rawProvider === 'apple_pay' || rawProvider === 'google_pay' || rawProvider === 'paypal'
-        ? rawProvider
-        : 'card';
+      const checkoutMethod = requestedMethod;
       paymentUrl += `${paymentUrl.includes('?') ? '&' : '?'}method=${checkoutMethod}`;
     } else if (provider === 'crypto') {
       paymentUrl += `${paymentUrl.includes('?') ? '&' : '?'}method=crypto`;
@@ -526,7 +532,11 @@ export async function POST(request: NextRequest) {
         provider,
         invoice_id: null,
         checkout_url: paymentUrl,
-        ...(availableMethods?{available_methods:availableMethods}:{}),
+        ...(availableMethods ? {
+          available_methods: availableMethods,
+          currency,
+          estimated_amount_usd: estimatedAmountUsd,
+        } : {}),
         url: paymentUrl,
         payment_url: paymentUrl,
         paymentUrl: paymentUrl,
