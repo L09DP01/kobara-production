@@ -62,7 +62,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           <li><Link href="https://docs.kobara.app/docs/quickstart">Documentation Kobara</Link></li>
         </ul>
       </section>
-      <Link href="/register" className="inline-flex rounded-md bg-[#F45D2C] px-5 py-3 font-semibold">Obtenir une clé de test gratuite</Link>
+      <Link href="/register" className="inline-flex rounded-md bg-[#F45D2C] px-5 py-3 font-semibold">Créer un compte</Link>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(json).replace(/</g, "\\u003c") }} />
     </article>
     <Footer />

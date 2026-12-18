@@ -3,17 +3,22 @@ import { guideLinks } from "@/lib/seo-content";
 import { FaqSection } from "./FaqSection";
 import { CodeBlock } from "./CodeBlock";
 import { examples } from "./SeoGuide";
+import {Snowflake} from 'lucide-react';
+import {HOME_SEASON} from '@/config/home-season';
 
 export function HomeSeoContent() {
-  return <section className="border-b border-[#DDD7D3] bg-white">
-    <div className="mx-auto max-w-[1200px] space-y-12 px-5 py-16 sm:px-8">
+  return <section id="payment-integration-guides" aria-labelledby="payment-integration-title" className="relative border-b border-[#D9DDE2] bg-[#F4F7FA]">
+    <div className="relative mx-auto max-w-[1200px] space-y-12 px-5 py-16 sm:px-8 sm:py-20">
       <div className="max-w-3xl space-y-4">
-        <h2 className="text-3xl font-semibold">Choisir un moyen de paiement en Haïti</h2>
+        <div className="flex items-start gap-3">
+          <h2 id="payment-integration-title" className="text-3xl font-semibold leading-tight text-[#10131D]">Choisir un moyen de paiement en Haïti</h2>
+          {HOME_SEASON==='christmas'&&<Snowflake aria-hidden="true" className="mt-1 h-7 w-7 shrink-0 text-[#7A9BAA]"/>}
+        </div>
         <p className="leading-8 text-[#41454E]">Kobara relie votre boutique à un checkout de paiement. Vous pouvez partager un lien depuis votre dashboard ou créer une demande depuis votre serveur. Dans les deux cas, le client utilise un moyen activé pour votre compte. La disponibilité des cartes dépend notamment de la configuration et de l’approbation du compte USD.</p>
         <p className="leading-8 text-[#41454E]">Pour une intégration API, gardez les clés sur votre serveur. Créez une demande avec le montant de la commande, conservez l’identifiant retourné et ouvrez le lien de checkout. La confirmation doit être traitée côté serveur avec un webhook signé, même si le client ferme sa page avant de revenir à la boutique.</p>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
-        {guideLinks.map(({ href, label }) => <Link key={href} href={href} className="rounded-lg border border-[#DDD7D3] p-5 font-semibold hover:border-[#F45D2C]">{label} <span aria-hidden>→</span></Link>)}
+        {guideLinks.map(({ href, label }) => <Link key={href} href={href} className="rounded-md border border-[#D9DDE2] bg-white/80 p-5 font-semibold text-[#10131D] transition-colors hover:border-[#F45D2C] hover:text-[#C74019] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F45D2C]">{label} <span aria-hidden>→</span></Link>)}
       </div>
       <div className="max-w-3xl space-y-4">
         <h2 className="text-3xl font-semibold">Créer une demande depuis votre serveur</h2>

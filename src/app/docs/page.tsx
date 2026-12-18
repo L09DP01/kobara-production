@@ -48,7 +48,7 @@ export default function DocsIndexPage() {
         { question: "Une redirection confirme-t-elle le paiement ?", answer: "Non. Vérifiez la notification signée et rapprochez-la de votre commande." },
         { question: "Comment reprendre une création interrompue ?", answer: "Réutilisez la même clé d’idempotence et le même corps pour la même tentative." },
       ]} />
-      <Link href="https://kobara.app/register" className="inline-flex rounded-md bg-orange-500 px-5 py-3 font-semibold text-white">Obtenir une clé de test gratuite</Link>
+      <Link href="https://kobara.app/register" className="inline-flex rounded-md bg-orange-500 px-5 py-3 font-semibold text-white">Créer un compte</Link>
     </div>
   </main>;
 }

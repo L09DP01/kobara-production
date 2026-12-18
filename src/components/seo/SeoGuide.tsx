@@ -56,7 +56,7 @@ export function SeoGuide({ guide }: { guide: Guide }) {
             <p className="text-sm font-bold text-[#B73F1D]">Guides de paiement Kobara</p>
             <h1 className="mt-5 text-4xl font-semibold leading-tight sm:text-6xl">{guide.h1}</h1>
             <p className="mt-6 text-lg leading-8 text-[#5C5E66]">{guide.intro}</p>
-            <Link href="/register" className="mt-7 inline-flex rounded-md bg-[#F45D2C] px-5 py-3 font-semibold">Obtenir une clé de test gratuite</Link>
+            <Link href="/register" className="mt-7 inline-flex rounded-md bg-[#F45D2C] px-5 py-3 font-semibold">Créer un compte</Link>
           </div>
         </header>
         <div className="mx-auto max-w-4xl space-y-12 px-5 py-14 sm:px-8">
@@ -103,9 +103,9 @@ export function SeoGuide({ guide }: { guide: Guide }) {
             </ul>
           </section>
           <section className="border-t border-[#DDD7D3] pt-8">
-            <h2 className="text-3xl font-semibold">Commencez avec une clé de test gratuite</h2>
+            <h2 className="text-3xl font-semibold">Commencez votre intégration avec Kobara</h2>
             <p className="mt-3 leading-7 text-[#5C5E66]">Créez votre compte, configurez votre environnement et vérifiez le parcours avant d’activer les paiements réels.</p>
-            <Link href="/register" className="mt-5 inline-flex rounded-md bg-[#F45D2C] px-5 py-3 font-semibold">Obtenir une clé de test gratuite</Link>
+            <Link href="/register" className="mt-5 inline-flex rounded-md bg-[#F45D2C] px-5 py-3 font-semibold">Créer un compte</Link>
           </section>
         </div>
       </article>

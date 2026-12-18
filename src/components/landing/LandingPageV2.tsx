@@ -14,6 +14,11 @@ import type { ReactNode } from "react";
 import { useTranslation } from "@/context/LanguageContext";
 import { PublicHeader } from "@/components/marketing/PublicNavigation";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import {HOME_SEASON} from '@/config/home-season';
+import {ChristmasBackdrop,ChristmasGreeting,ChristmasHat} from './ChristmasDecor';
+import christmas from './ChristmasDecor.module.css';
+
+const isChristmas=HOME_SEASON==='christmas';
 
 const copyByLocale = {
   fr: {
@@ -37,6 +42,7 @@ const copyByLocale = {
 };
 
 function HomeHeroBackdrop() {
+  if(isChristmas)return <ChristmasBackdrop/>;
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       <div className="absolute -right-[22rem] -top-[52rem] h-[72rem] w-[96rem] rounded-full bg-[#FDE9E3]/80" />
@@ -82,6 +88,7 @@ function HeroPaymentDemo() {
   const methodSelected = reduceMotion || phase !== "idle";
 
   return <motion.div initial={reduceMotion ? false : { opacity: 0, x: 46, scale: 0.96 }} animate={{ opacity: 1, x: 0, scale: 1 }} transition={{ duration: 0.8, delay: reduceMotion ? 0 : 1, ease: [0.22, 1, 0.36, 1] }} className="relative mx-auto w-full max-w-[650px]">
+    {isChristmas&&<ChristmasHat/>}
     <div className="overflow-hidden rounded-lg border border-[#DAD4D0] bg-white shadow-[0_32px_80px_rgba(16,19,29,0.14)]">
       <div className="flex h-14 items-center justify-between border-b border-[#E7E1DD] px-5"><div className="flex items-center gap-3"><Image src="/Icone.png" alt="" width={28} height={28} className="h-7 w-7 rounded" /><span className="text-sm font-bold">Smartcore Academy</span></div><span className="flex items-center gap-2 text-[11px] font-semibold text-[#5C5E66]"><ShieldCheck className="h-4 w-4 text-[#F45D2C]" />Paiement sécurisé</span></div>
       <AnimatePresence mode="wait" initial={false}>
@@ -105,7 +112,7 @@ function HeroPaymentDemo() {
       </AnimatePresence>
     </div>
     <AnimatePresence>{showWebhook && <motion.div initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.96 }} className="absolute -right-2 bottom-5 z-30 flex items-center gap-3 rounded-md border border-[#CAD7F7] bg-white px-4 py-3 shadow-[0_18px_45px_rgba(16,19,29,0.16)] sm:-right-5"><span className="grid h-7 w-7 place-items-center rounded-full bg-[#EAF0FF] text-[#315FCC]"><Webhook className="h-4 w-4" /></span><div><p className="font-mono text-[11px] font-bold text-[#315FCC]">payment.succeeded</p><p className="mt-0.5 text-[9px] text-[#5C5E66]">Webhook livré en temps réel</p></div></motion.div>}</AnimatePresence>
-    <div aria-hidden="true" className="absolute -bottom-5 left-[8%] h-5 w-[84%] -skew-x-12 bg-[#E22F23]" /><div aria-hidden="true" className="absolute -bottom-5 left-[34%] h-5 w-[58%] -skew-x-12 bg-[#FC9A65]" />
+    <div aria-hidden="true" className={`absolute -bottom-5 left-[8%] h-5 w-[84%] -skew-x-12 bg-[#E22F23] ${isChristmas?christmas.candy:''}`} />{!isChristmas&&<div aria-hidden="true" className="absolute -bottom-5 left-[34%] h-5 w-[58%] -skew-x-12 bg-[#FC9A65]" />}
   </motion.div>;
 }
 
@@ -260,9 +267,9 @@ export function LandingPageV2({ seoContent }: { seoContent?: ReactNode }) {
   const copy = copyByLocale[language] || copyByLocale.fr;
   return <main id="overview" className="kobara-landing min-h-screen bg-[#FCF7F4] text-[#10131D] selection:bg-[#FBCDB1]">
     <PublicHeader />
-    <section className="relative overflow-hidden border-b border-[#D9DDE2] bg-[#F4F7FA]"><HomeHeroBackdrop /><motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} className="pointer-events-none absolute inset-0 mx-auto grid max-w-[1200px] grid-cols-4 border-x border-[#D9DDE2]/70">{[0, 1, 2, 3].map(i => <span key={i} className="border-r border-[#D9DDE2]/70 last:border-r-0" />)}</motion.div><div className="relative mx-auto grid min-h-[590px] max-w-[1200px] items-center gap-14 px-5 py-12 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16"><div className="max-w-[520px]"><motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45, delay: 0.15 }} className="inline-flex items-center gap-2 rounded-full bg-[#FFF1E9] px-3 py-2 text-xs font-bold text-[#E22F23]"><span className="h-2 w-2 rounded-full bg-[#F45D2C]" />Infrastructure de paiement pour Haïti</motion.p><motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.3, ease: [0.22, 1, 0.36, 1] }} className="mt-8 text-balance text-[43px] font-semibold leading-[1.03] sm:text-[54px] lg:text-[56px]">{copy.title}</motion.h1><motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.5 }} className="mt-7 max-w-[520px] text-base leading-7 text-[#5C5E66] sm:text-lg sm:leading-8">{copy.intro}</motion.p><motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.7 }} className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"><Link href="/register" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#F45D2C] px-6 text-sm font-bold text-white">{copy.primary}<ArrowRight className="h-4 w-4" /></Link><Link href="https://docs.kobara.app/docs/quickstart" className="inline-flex min-h-12 items-center justify-center gap-2 px-3 text-sm font-bold text-[#F45D2C]">{copy.secondary}<ChevronRight className="h-4 w-4" /></Link></motion.div></div><HeroPaymentDemo /></div><AnimatedTrace /></section>
-    {seoContent}
+    <section className="relative overflow-hidden border-b border-[#D9DDE2] bg-[#F4F7FA]"><HomeHeroBackdrop /><motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} className="pointer-events-none absolute inset-0 mx-auto grid max-w-[1200px] grid-cols-4 border-x border-[#D9DDE2]/70">{[0, 1, 2, 3].map(i => <span key={i} className="border-r border-[#D9DDE2]/70 last:border-r-0" />)}</motion.div><div className={`${isChristmas?christmas.heroContent:''} relative mx-auto grid min-h-[590px] max-w-[1200px] items-center gap-14 px-5 py-12 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16`}><div className="max-w-[520px]"><motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45, delay: 0.15 }} className="inline-flex items-center gap-2 rounded-full bg-[#FFF1E9] px-3 py-2 text-xs font-bold text-[#E22F23]"><span className="h-2 w-2 rounded-full bg-[#F45D2C]" />Infrastructure de paiement pour Haïti</motion.p>{isChristmas&&<ChristmasGreeting language={language}/>}<motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.3, ease: [0.22, 1, 0.36, 1] }} className="mt-8 text-balance text-[43px] font-semibold leading-[1.03] sm:text-[54px] lg:text-[56px]">{copy.title}</motion.h1><motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.5 }} className="mt-7 max-w-[520px] text-base leading-7 text-[#5C5E66] sm:text-lg sm:leading-8">{copy.intro}</motion.p><motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.7 }} className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"><Link href="/register" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#F45D2C] px-6 text-sm font-bold text-white">{copy.primary}<ArrowRight className="h-4 w-4" /></Link><Link href="https://docs.kobara.app/docs/quickstart" className="inline-flex min-h-12 items-center justify-center gap-2 px-3 text-sm font-bold text-[#F45D2C]">{copy.secondary}<ChevronRight className="h-4 w-4" /></Link></motion.div></div><HeroPaymentDemo /></div><AnimatedTrace /></section>
     <Benefits /><TrustStrip /><ProductRail /><OnlinePayments /><PaymentMethods /><DeveloperSection /><SecuritySection />
+    {seoContent}
     <section className="bg-white"><div className="mx-auto grid max-w-[1200px] items-center gap-8 px-5 py-20 sm:px-8 md:grid-cols-[1fr_auto]"><div><h2 className="max-w-[720px] text-4xl font-semibold leading-tight sm:text-5xl">Prêt à accepter vos premiers paiements ?</h2><p className="mt-4 max-w-2xl text-[#5C5E66]">Créez votre compte Kobara, configurez vos moyens de paiement et lancez votre premier lien.</p></div><Link href="/register" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#10131D] px-6 text-sm font-bold text-white">Créer mon compte<ArrowRight className="h-4 w-4" /></Link></div></section>
     <Footer />
   </main>;
