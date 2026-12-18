@@ -60,6 +60,24 @@ export async function POST(req:Request){
       }
     }
   }
+  if(event.type==='payment_intent.payment_failed'){
+    const intent=event.data.object
+    if(!intent.metadata.kobara_id||!intent.metadata.merchant_id)return new Response(null,{status:204})
+    const db=createAdminClient()
+    const {data:payment,error}=await db.from('payments').select('metadata')
+      .eq('id',intent.metadata.kobara_id).eq('merchant_id',intent.metadata.merchant_id)
+      .eq('stripe_intent_id',intent.id).eq('environment',mode).eq('provider','stripe')
+      .eq('stripe_locked',true).eq('status','pending').maybeSingle()
+    if(error)return new Response(null,{status:503})
+    if(payment){
+      const {error:saveError}=await db.from('payments').update({
+        metadata:{...payment.metadata,stripe_attempt_refused:true}
+      }).eq('id',intent.metadata.kobara_id).eq('stripe_intent_id',intent.id)
+        .eq('environment',mode).eq('status','pending')
+      if(saveError)return new Response(null,{status:503})
+    }
+    return new Response(null,{status:204})
+  }
   if(event.type!=='payment_intent.succeeded')return new Response(null,{status:204})
   const pi=event.data.object
   if(!pi.metadata.kobara_id)return new Response(null,{status:204})

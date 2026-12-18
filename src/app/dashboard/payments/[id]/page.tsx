@@ -69,7 +69,9 @@ export default async function PaymentDetailsPage(props: { params: Params }) {
                 <p className="text-slate-400 text-sm mb-1">Montant Brut</p>
                 <h2 className="text-4xl font-bold text-white">{Number(payment.amount || 0).toLocaleString('fr-FR')} {payment.currency}</h2>
               </div>
-              {getStatusBadge(payment.status)}
+              {payment.status === 'pending' && payment.metadata?.stripe_attempt_refused === true
+                ? <span className="text-sm font-medium text-red-400">Refusé</span>
+                : getStatusBadge(payment.status)}
             </div>
 
             <div className="grid grid-cols-2 gap-4 pt-6 border-t border-white/10">
@@ -95,7 +97,7 @@ export default async function PaymentDetailsPage(props: { params: Params }) {
               <div className="flex justify-between items-center py-2 border-b border-white/10">
                 <span className="text-slate-400 text-sm">Méthode de paiement</span>
                 <span className="font-bold text-white text-sm capitalize">
-                  {getPaymentMethodDisplay(payment.payment_method, payment.provider)}
+                  {getPaymentMethodDisplay(payment.payment_source || payment.payment_method, payment.provider)}
                 </span>
               </div>
               <div className="flex justify-between items-center py-2">

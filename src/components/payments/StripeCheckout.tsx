@@ -121,7 +121,7 @@ export function StripeCheckout({paymentId,method,openOnMount=false}:{paymentId:s
     <div ref={fields}/>
     {message&&<p role="alert" className="text-red-300">{message}</p>}
     {method==='card'&&<button type="button" disabled={busy||!ready} className={style} onClick={()=>confirm.current?.()}>{busy?'Vérification…':'Payer maintenant · '+label}</button>}
-    <p className="text-center text-xs text-slate-300">Paiement sécurisé par Stripe</p>
+    <p className="text-center text-xs text-slate-300">Paiement sécurisé par Kobara</p>
   </dialog>,document.body)}</>
 }
 

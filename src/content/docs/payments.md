@@ -35,6 +35,45 @@ Le widget indique une estimation en USD pour les commandes en HTG. Le client con
 
 Le widget ne collecte pas les numéros de carte. Pour une commande déjà créée, réutilisez la session tant qu’elle reste valide. Attendez le [webhook signé](https://docs.kobara.app/docs/webhooks) avant de livrer la commande.
 
+## Intégrer un paiement par carte
+
+Activez **Carte bancaire** dans les moyens de paiement du dashboard et terminez la configuration du compte USD si elle est requise. Vérifiez que la clé API et les moyens activés correspondent à l'environnement test ou live. Configurez un endpoint webhook et conservez son secret côté serveur.
+
+Depuis votre backend, créez le paiement avec le montant calculé à partir de votre commande, puis redirigez le navigateur vers `data.checkout_url`. Avec `provider: "card"`, Kobara présélectionne la carte sur son checkout. Le client saisit sa carte dans les champs sécurisés du checkout, jamais sur votre serveur.
+
+```js
+// Côté serveur. order.id doit identifier une seule tentative de paiement.
+async function createCardPayment(order) {
+  const response = await fetch("https://api.kobara.app/v1/payments", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.KOBARA_SECRET_KEY}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": `card-${order.id}`
+    },
+    body: JSON.stringify({
+      amount: order.amount,
+      currency: "HTG",
+      provider: "card",
+      description: "Commande " + order.id,
+      metadata: { internal_order_id: order.id },
+      success_url: "https://monsite.com/success",
+      cancel_url: "https://monsite.com/cancel"
+    })
+  });
+  const result = await response.json();
+  if (!response.ok || !result.data?.checkout_url) {
+    throw new Error("Création du paiement impossible");
+  }
+  // Enregistrer result.data.id avec la commande avant la redirection.
+  return { paymentId: result.data.id, checkoutUrl: result.data.checkout_url };
+}
+```
+
+Configurez les domaines de retour autorisés pour votre marchand. En cas de coupure, réessayez avec la même clé et le même corps pour la même tentative. Ne créez pas une nouvelle tentative tant que le résultat de la précédente est inconnu. Les portefeuilles peuvent être présélectionnés avec `apple_pay` ou `google_pay` si disponibles.
+
+Ne validez pas une commande sur la seule redirection vers `success_url`. Configurez le webhook de l'environnement concerné, vérifiez `Kobara-Signature` sur le corps HTTP brut avec le secret de cet endpoint et contrôlez le timestamp. Pour `payment.succeeded`, vérifiez la référence, l'environnement, le montant et la devise attendus, puis marquez la commande payée une seule fois. Le montant de règlement peut être en USD : comparez-le au devis enregistré. Voir [la vérification HMAC et l'exemple serveur](https://docs.kobara.app/docs/webhooks).
+
 ## Endpoint
 
 ```http

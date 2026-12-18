@@ -229,7 +229,7 @@ export default async function PaymentsPage({
                           payment.status === 'failed' ? 'bg-red-500' :
                           'bg-orange-500'
                         }`}></span>
-                        {payment.status === 'succeeded' ? 'Succès' : payment.status === 'failed' ? 'Échoué' : 'En attente'}
+                        {payment.status === 'succeeded' ? 'Succès' : payment.status === 'pending' && payment.metadata?.stripe_attempt_refused === true ? 'Refusé' : payment.status === 'failed' ? 'Échoué' : payment.status === 'refunded' ? 'Remboursé' : payment.status === 'expired' ? 'Expiré' : 'En attente'}
                       </span>
                     </td>
                     {/* Méthode */}
@@ -237,7 +237,7 @@ export default async function PaymentsPage({
                       <div className="flex items-center gap-2 text-slate-400">
                         <span className="material-symbols-outlined text-[16px]">smartphone</span>
                         <span className="capitalize text-xs sm:text-sm text-white font-bold">
-                          {getPaymentMethodDisplay(payment.payment_method, payment.provider)}
+                          {getPaymentMethodDisplay(payment.payment_source || payment.payment_method, payment.provider)}
                         </span>
                       </div>
                     </td>

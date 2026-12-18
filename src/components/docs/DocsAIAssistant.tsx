@@ -54,6 +54,7 @@ export function DocsAIAssistant({ currentSlug = '' }: { currentSlug?: string }) 
 
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [chatError, setChatError] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -78,16 +79,20 @@ export function DocsAIAssistant({ currentSlug = '' }: { currentSlug?: string }) 
     
     setMessages(newMessages);
     setInput('');
+    setChatError('');
     setIsLoading(true);
 
     try {
       const response = await fetch('/api/docs/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: newMessages, page: currentSlug })
+        body: JSON.stringify({ messages: newMessages.slice(-20), page: currentSlug })
       });
 
-      if (!response.ok) throw new Error('API Error');
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(typeof data?.error === 'string' ? data.error : 'Assistant indisponible. Réessayez plus tard.');
+      }
       
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
@@ -109,8 +114,8 @@ export function DocsAIAssistant({ currentSlug = '' }: { currentSlug?: string }) 
         }
       }
     } catch (error) {
-      console.error(error);
-      setMessages(prev => [...prev, { id: Date.now().toString(), role: 'assistant', content: 'Une erreur est survenue lors de la communication avec le serveur.' }]);
+      setChatError(error instanceof Error && !['Failed to fetch', 'Load failed'].includes(error.message)
+        ? error.message : 'Connexion impossible. Vérifiez votre réseau et réessayez.');
     } finally {
       setIsLoading(false);
     }
@@ -129,6 +134,7 @@ export function DocsAIAssistant({ currentSlug = '' }: { currentSlug?: string }) 
   }, [messages]);
 
   const clearChat = () => {
+    setChatError('');
     const init = [WELCOME_MESSAGE];
     setMessages(init);
     if (typeof window !== 'undefined') {
@@ -254,6 +260,7 @@ export function DocsAIAssistant({ currentSlug = '' }: { currentSlug?: string }) 
 
       {/* Input */}
       <div className="p-4 bg-[#020B14] border-t border-[#1E2A38]">
+        {chatError && <p role="alert" className="mb-3 text-sm text-red-400">{chatError}</p>}
         <form onSubmit={handleSubmit} className="relative flex items-end">
           <textarea
             value={input}

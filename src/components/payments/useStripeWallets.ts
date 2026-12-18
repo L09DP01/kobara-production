@@ -12,13 +12,14 @@ export function useStripeWallets(config?:WalletConfig){
     let stopped=false
     let element:StripeExpressCheckoutElement|undefined
     const host=document.createElement('div')
-    host.inert=true
-    host.style.cssText='position:fixed;left:-10000px;width:360px;visibility:hidden'
+    // Stripe must be able to lay out its iframe to report wallet availability.
+    host.setAttribute('aria-hidden','true')
+    host.style.cssText='position:fixed;top:0;left:0;width:min(360px,100vw);opacity:0;pointer-events:none;z-index:-1'
     document.body.appendChild(host)
     void loadStripe(pk,{locale:'fr'}).then(stripe=>{
       if(stopped||!stripe)return
       const elements=stripe.elements({mode:'payment',currency:'usd',amount,allowedPaymentMethodTypes:['card']})
-      element=elements.create('expressCheckout',{paymentMethods:{link:'never',paypal:'never',amazonPay:'never',klarna:'never'}})
+      element=elements.create('expressCheckout',{paymentMethods:{applePay:'auto',googlePay:'auto',link:'never',paypal:'never',amazonPay:'never',klarna:'never'}})
       element.on('ready',({availablePaymentMethods:m})=>{
         if(!stopped)set({key,apple_pay:!!m?.applePay,google_pay:!!m?.googlePay})
       })
