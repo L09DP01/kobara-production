@@ -123,11 +123,11 @@ export async function handleRequestProxy(request: NextRequest) {
   }
 
   if (isDocsHostname && url.pathname === '/') {
-    return NextResponse.redirect(new URL('/docs/quickstart', request.url), 307);
+    return NextResponse.redirect(new URL('/docs', request.url), 307);
   }
 
   if (isMainHostname && (url.pathname === '/docs' || url.pathname.startsWith('/docs/'))) {
-    const docsPath = url.pathname === '/docs' ? '/docs/quickstart' : url.pathname;
+    const docsPath = url.pathname;
     const docsUrl = new URL(docsPath, 'https://docs.kobara.app');
     docsUrl.search = url.search;
     return NextResponse.redirect(docsUrl, 308);

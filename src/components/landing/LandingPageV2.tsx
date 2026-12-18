@@ -9,6 +9,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 import { useTranslation } from "@/context/LanguageContext";
 import { PublicHeader } from "@/components/marketing/PublicNavigation";
@@ -16,7 +17,7 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 
 const copyByLocale = {
   fr: {
-    title: "Tous vos paiements. Une seule intégration.",
+    title: "La passerelle de paiement pour Haïti : MonCash, NatCash et cartes en une seule API",
     intro: "Acceptez MonCash, NatCash et les moyens activés sur votre compte avec une infrastructure pensée pour les entreprises haïtiennes.",
     primary: "Créer un compte",
     secondary: "Voir la documentation",
@@ -254,12 +255,13 @@ function SecuritySection() {
   return <section id="security" className="border-y border-[#F5B293] bg-[#FBCDB1] py-16 sm:py-24"><div className="mx-auto grid max-w-[1200px] grid-cols-2 gap-x-5 gap-y-9 px-5 sm:gap-10 sm:px-8 lg:grid-cols-[1.1fr_repeat(3,1fr)]"><div className="col-span-2 lg:col-span-1"><p className="text-sm font-bold text-[#E22F23]">Plateforme unifiée</p><h2 className="mt-4 max-w-xl text-3xl font-semibold leading-tight">Fiabilité, conformité et sécurité au cœur de chaque transaction.</h2></div>{[[Activity, "Suivi continu", "Les statuts restent synchronisés grâce aux webhooks et aux tâches d'arrière-plan."], [ShieldCheck, "Contrôles d'accès", "KYC, sessions sécurisées et clés révocables protègent votre espace."], [BarChart3, "Visibilité complète", "Paiements, soldes, frais et retraits restent consultables dans un même dashboard."]].map(([Icon, title, body], index) => { const I = Icon as typeof Activity; return <article key={String(title)} className={`border-l border-[#EAA786] pl-4 sm:pl-6 ${index === 2 ? "col-span-2 lg:col-span-1" : ""}`}><I className="h-5 w-5 text-[#E22F23] sm:h-6 sm:w-6" /><h3 className="mt-5 text-base font-semibold sm:mt-6 sm:text-lg">{String(title)}</h3><p className="mt-3 text-xs leading-5 text-[#5C5E66] sm:text-sm sm:leading-6">{String(body)}</p></article>; })}</div></section>;
 }
 
-export function LandingPageV2() {
+export function LandingPageV2({ seoContent }: { seoContent?: ReactNode }) {
   const { language } = useTranslation();
   const copy = copyByLocale[language] || copyByLocale.fr;
   return <main id="overview" className="kobara-landing min-h-screen bg-[#FCF7F4] text-[#10131D] selection:bg-[#FBCDB1]">
     <PublicHeader />
     <section className="relative overflow-hidden border-b border-[#D9DDE2] bg-[#F4F7FA]"><HomeHeroBackdrop /><motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} className="pointer-events-none absolute inset-0 mx-auto grid max-w-[1200px] grid-cols-4 border-x border-[#D9DDE2]/70">{[0, 1, 2, 3].map(i => <span key={i} className="border-r border-[#D9DDE2]/70 last:border-r-0" />)}</motion.div><div className="relative mx-auto grid min-h-[590px] max-w-[1200px] items-center gap-14 px-5 py-12 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16"><div className="max-w-[520px]"><motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45, delay: 0.15 }} className="inline-flex items-center gap-2 rounded-full bg-[#FFF1E9] px-3 py-2 text-xs font-bold text-[#E22F23]"><span className="h-2 w-2 rounded-full bg-[#F45D2C]" />Infrastructure de paiement pour Haïti</motion.p><motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.3, ease: [0.22, 1, 0.36, 1] }} className="mt-8 text-balance text-[43px] font-semibold leading-[1.03] sm:text-[54px] lg:text-[56px]">{copy.title}</motion.h1><motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.5 }} className="mt-7 max-w-[520px] text-base leading-7 text-[#5C5E66] sm:text-lg sm:leading-8">{copy.intro}</motion.p><motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.7 }} className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"><Link href="/register" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#F45D2C] px-6 text-sm font-bold text-white">{copy.primary}<ArrowRight className="h-4 w-4" /></Link><Link href="https://docs.kobara.app/docs/quickstart" className="inline-flex min-h-12 items-center justify-center gap-2 px-3 text-sm font-bold text-[#F45D2C]">{copy.secondary}<ChevronRight className="h-4 w-4" /></Link></motion.div></div><HeroPaymentDemo /></div><AnimatedTrace /></section>
+    {seoContent}
     <Benefits /><TrustStrip /><ProductRail /><OnlinePayments /><PaymentMethods /><DeveloperSection /><SecuritySection />
     <section className="bg-white"><div className="mx-auto grid max-w-[1200px] items-center gap-8 px-5 py-20 sm:px-8 md:grid-cols-[1fr_auto]"><div><h2 className="max-w-[720px] text-4xl font-semibold leading-tight sm:text-5xl">Prêt à accepter vos premiers paiements ?</h2><p className="mt-4 max-w-2xl text-[#5C5E66]">Créez votre compte Kobara, configurez vos moyens de paiement et lancez votre premier lien.</p></div><Link href="/register" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#10131D] px-6 text-sm font-bold text-white">Créer mon compte<ArrowRight className="h-4 w-4" /></Link></div></section>
     <Footer />

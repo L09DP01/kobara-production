@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 
 import { LandingPageV2 } from "@/components/landing/LandingPageV2";
 import { siteConfig } from "@/config/site";
+import { HomeSeoContent } from "@/components/seo/HomeSeoContent";
+import { languageAlternates } from "@/lib/seo-languages";
 
 export const metadata: Metadata = {
-  title: "Passerelle de paiement MonCash et NatCash en Haïti",
+  title: { absolute: "Passerelle de paiement Haïti | MonCash, NatCash et cartes" },
   description: siteConfig.shortDescription,
-  alternates: { canonical: "https://kobara.app/" },
+  alternates: { canonical: "https://kobara.app/", languages: languageAlternates("https://kobara.app/") },
   openGraph: {
     title: "Kobara : paiements MonCash et NatCash en Haïti",
     description: siteConfig.shortDescription,
@@ -65,7 +67,7 @@ export default function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }} />
-      <LandingPageV2 />
+      <LandingPageV2 seoContent={<HomeSeoContent />} />
     </>
   );
 }
