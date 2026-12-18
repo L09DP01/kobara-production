@@ -654,7 +654,7 @@ L'équipe de sécurité Kobara — https://kobara.app
       });
       if (!otpIssue.success) {
         await this.updateSessionState(chatId, {});
-        await TelegramClient.sendMessage(chatId, `❌ ${otpIssue.error || "Impossible d'envoyer le code de sécurité."}`, { reply_markup: this.getMainKeyboard() });
+        await TelegramClient.sendMessage(chatId, "❌ Impossible d'envoyer le code de sécurité pour le moment. Réessayez dans quelques instants.", { reply_markup: this.getMainKeyboard() });
         return { success: true };
       }
 
@@ -676,7 +676,7 @@ L'équipe de sécurité Kobara — https://kobara.app
 
       const otp = await WithdrawalOtpService.verifyWithdrawalOtp({ merchantId: merchant.id, code: otpCode });
       if (!otp.success) {
-        await TelegramClient.sendMessage(chatId, `❌ <b>Code refusé</b>\n\n${this.escapeHtml(otp.error || 'Code invalide.')}`, { parse_mode: 'HTML' });
+        await TelegramClient.sendMessage(chatId, '❌ <b>Code refusé</b>\n\nVérifiez votre code de sécurité ou demandez un nouveau code.', { parse_mode: 'HTML' });
         return { success: true };
       }
 
@@ -693,7 +693,7 @@ L'équipe de sécurité Kobara — https://kobara.app
       if (!transfer.success) {
         await TelegramClient.sendMessage(
           chatId,
-          `❌ <b>Transfert non effectué</b>\n\n${this.escapeHtml(transfer.error || 'Le transfert a échoué.')}`,
+          '❌ <b>Transfert à vérifier</b>\n\nConsultez le statut du transfert avant de réessayer. Contactez le support si nécessaire.',
           { parse_mode: 'HTML', reply_markup: this.getMainKeyboard() },
         );
         return { success: true };
@@ -749,7 +749,8 @@ L'équipe de sécurité Kobara — https://kobara.app
 
       if (error || !newLink) {
         console.error('[TelegramBotService] Error creating payment link:', error);
-        await TelegramClient.sendMessage(chatId, `❌ Erreur lors de la création du lien : ${error?.message || 'Erreur base de données'}`, { reply_markup: this.getMainKeyboard() });
+        console.error('[Telegram] payment link creation unavailable',{code:typeof error?.code==='string'?error.code:'unknown'});
+        await TelegramClient.sendMessage(chatId, '❌ Le lien de paiement ne peut pas être créé pour le moment. Vérifiez vos liens existants avant de réessayer.', { reply_markup: this.getMainKeyboard() });
         return { success: true };
       }
 
@@ -820,7 +821,8 @@ L'équipe de sécurité Kobara — https://kobara.app
           `Retrait : <b>${amount.toLocaleString('fr-HT')} HTG</b>\nDestinataire : <b>${this.escapeHtml(state.receiver)}</b> (${this.escapeHtml(state.method)})`,
         );
       } catch (error) {
-        await TelegramClient.sendMessage(chatId, `❌ ${this.escapeHtml(error instanceof Error ? error.message : "Impossible d'envoyer le code de sécurité.")}`, { parse_mode: 'HTML' });
+        console.error('[Telegram] withdrawal security code delivery failed', {name:error instanceof Error?error.name:'unknown'});
+        await TelegramClient.sendMessage(chatId, "❌ Impossible d'envoyer le code de sécurité pour le moment. Réessayez dans quelques instants.", { parse_mode: 'HTML' });
       }
 
       return { success: true };
@@ -845,7 +847,7 @@ L'équipe de sécurité Kobara — https://kobara.app
       } else {
         const otpValidation = await WithdrawalOtpService.verifyWithdrawalOtp({ merchantId: merchant.id, code: otpCode });
         if (!otpValidation.success) {
-          await TelegramClient.sendMessage(chatId, `❌ <b>Code incorrect ou expiré</b>\n\n${this.escapeHtml(otpValidation.error || 'Veuillez réessayer.')}`, { parse_mode: 'HTML' });
+          await TelegramClient.sendMessage(chatId, '❌ <b>Code incorrect ou expiré</b>\n\nVérifiez votre code de sécurité ou demandez un nouveau code.', { parse_mode: 'HTML' });
           return { success: true };
         }
       }

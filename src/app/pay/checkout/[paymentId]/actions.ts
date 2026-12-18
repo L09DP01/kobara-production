@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { createPaymentGateway } from "@/lib/server/payments/gateway";
 import { withPaymentRoutingMetadata, sanitizePaymentRedirectUrl } from "@/lib/payment-routing";
 import { isMerchantPaymentMethodEnabled } from '@/lib/server/payments/merchant-payment-methods';
+import {paymentPublicMessage} from '@/lib/payment-public-errors';
 
 function isRedirectError(error: unknown) {
   if (!error || typeof error !== 'object' || !('digest' in error)) return false;
@@ -23,7 +24,7 @@ export async function processUnifiedCheckout(formData: FormData) {
       event: 'unified_checkout_failed',
       message,
     }));
-    return { success: false as const, error: message };
+    return { success: false as const, error: paymentPublicMessage(error) };
   }
 }
 

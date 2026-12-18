@@ -31,7 +31,7 @@ export default async function Requests({searchParams}:{searchParams:Promise<{sta
       return <article key={id} className="grid gap-3 border-t border-slate-700 py-4 md:grid-cols-[1fr_2fr_auto]">
         <div className="break-words"><strong>{merchant?.business_name}</strong><p>{p.country} · {p.mode}</p><p>KYC : {merchant?.kyc_status}</p></div>
         <div className="min-w-0 break-words"><a className="text-sky-300 underline" href={p.shop?.startsWith('https://')?p.shop:undefined} target="_blank" rel="noopener noreferrer">{p.shop}</a>
-          <p>{p.activity}</p><small>Conditions {p.accepted?.version} · {p.progress?.length} sections · {new Date(p.accepted?.at).toLocaleString('fr-FR',{timeZone:'America/Port-au-Prince'})}</small></div>
+          <p>{p.activity}</p><h3 className="mt-2 font-semibold">Domaines demandés</h3><ul>{(Array.isArray(p.checkoutOrigins)?p.checkoutOrigins:[]).map((origin:string)=><li key={origin}>{origin}</li>)}</ul><small>Conditions {p.accepted?.version} · {p.progress?.length} sections · {new Date(p.accepted?.at).toLocaleString('fr-FR',{timeZone:'America/Port-au-Prince'})}</small></div>
         {status!=='suspended'&&<form action={async()=>{
           'use server'
           await reviewCards(id,revision,mode,status==='pending'?'approve':'suspend')

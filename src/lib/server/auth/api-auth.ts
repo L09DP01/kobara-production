@@ -10,6 +10,7 @@ export type ApiKeyScope = 'payments:create' | 'payments:read' | 'withdrawals:cre
 
 type ApiAuthOptions = {
   requiredScope?: ApiKeyScope;
+  allowSandbox?: boolean;
 };
 
 export async function authenticateApiRequest(request: NextRequest, options: ApiAuthOptions = {}) {
@@ -44,7 +45,7 @@ export async function authenticateApiRequest(request: NextRequest, options: ApiA
         return { merchantId: null, error: "API Key has been revoked" };
       }
 
-      if (keyRecord.environment !== 'live') {
+      if (keyRecord.environment !== 'live' && !(options.allowSandbox && keyRecord.environment === 'test')) {
         return { merchantId: null, error: "Sandbox keys are not accepted by the Production API" };
       }
 
@@ -127,7 +128,7 @@ export async function authenticateApiRequest(request: NextRequest, options: ApiA
 
       return { 
         merchantId: keyRecord.merchant_id, 
-        environment: 'live' as const,
+        environment: keyRecord.environment as 'live' | 'test',
         apiKeyId: keyRecord.id,
         apiKeyOrigin: keyRecord.created_by_type as 'merchant' | 'developer' | 'system',
         apiKeyScopes: scopes as ApiKeyScope[],

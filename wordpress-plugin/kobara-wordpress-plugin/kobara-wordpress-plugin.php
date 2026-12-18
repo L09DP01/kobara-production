@@ -3,7 +3,7 @@
  * Plugin Name: Kobara Payments for WooCommerce
  * Plugin URI: https://docs.kobara.app/docs/wordpress-plugin
  * Description: Accept local and international payment methods enabled on your Kobara account in WooCommerce.
- * Version: 2.0.0
+ * Version: 2.0.1
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: Kobara
@@ -32,7 +32,7 @@ add_action('before_woocommerce_init', function() {
 });
 
 // Define plugin constants
-define('KOBARA_PLUGIN_VERSION', '2.0.0');
+define('KOBARA_PLUGIN_VERSION', '2.0.1');
 define('KOBARA_PLUGIN_FILE', __FILE__);
 define('KOBARA_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('KOBARA_PLUGIN_URL', plugin_dir_url(__FILE__));

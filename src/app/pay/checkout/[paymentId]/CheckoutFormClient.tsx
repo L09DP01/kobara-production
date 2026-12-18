@@ -34,6 +34,7 @@ function isPayPalMethod(value: CheckoutMethod): value is PayPalCheckoutMethod {
 }
 
 function initialSelection(value: string | undefined, enabled: boolean): CheckoutMethod {
+  if(value==='moncash'||value==='natcash')return value;
   if (enabled && ['card', 'paypal', 'apple_pay', 'google_pay'].includes(value || '')) {
     return value as PayPalCheckoutMethod;
   }

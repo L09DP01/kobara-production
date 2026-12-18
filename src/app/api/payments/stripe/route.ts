@@ -11,7 +11,8 @@ export async function POST(req:Request){
   const denied = (code: string, status = 409) => {
     const trace = crypto.randomUUID().slice(0, 12)
     console.warn(JSON.stringify({event:'stripe_checkout_error',stage,code,status,trace}))
-    return Response.json({code,trace,error:'Paiement par carte indisponible.'},
+    const publicCode=['EXPIRED','QUOTE_CHANGED','RATE_LIMIT'].includes(code)?code:'PAYMENT_UNAVAILABLE'
+    return Response.json({code:publicCode,error:'Le paiement ne peut pas être effectué pour le moment. Vérifiez votre commande avant de réessayer.'},
       {status,headers:{'Cache-Control':'no-store'}})
   }
   try{

@@ -324,9 +324,8 @@ export async function POST(request: NextRequest) {
         } catch (apiErr: unknown) {
           console.error("Payment gateway API v1 creation error:", apiErr);
           const status = apiErr instanceof PaymentRoutingError ? 400 : 502;
-          const message = apiErr instanceof Error ? apiErr.message : "Erreur de communication";
           return NextResponse.json(
-            { error: `Erreur du fournisseur de paiement: ${message}` },
+            { error: 'Le paiement est temporairement indisponible. Vérifiez votre commande avant de réessayer.', code:'PAYMENT_PROVIDER_UNAVAILABLE' },
             { status },
           );
         }

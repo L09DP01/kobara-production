@@ -1,4 +1,5 @@
 "use server";
+import {paymentPublicMessage} from '@/lib/payment-public-errors';
 /* eslint-disable @typescript-eslint/no-explicit-any -- Payment rows and provider errors are runtime-shaped. */
 
 import { createAdminClient } from "@/utils/supabase/admin";
@@ -128,7 +129,7 @@ export async function processPayment(formData: FormData) {
       };
     }
     if (accessCheck.reason === 'subscription_expired') {
-      return { error: "L'abonnement de ce marchand a expiré et sa limite de paiements est atteinte.", code: 'SUBSCRIPTION_EXPIRED' };
+      return { error: "Cette boutique ne peut pas accepter de paiement pour le moment. Contactez le marchand.", code: 'SUBSCRIPTION_EXPIRED' };
     }
     return { error: "Ce marchand ne peut pas accepter de paiements pour le moment.", code: accessCheck.reason.toUpperCase() };
   }
@@ -430,6 +431,6 @@ export async function processPayment(formData: FormData) {
         },
       }).eq('id', payment.id);
     }
-    return { error: errorMessage };
+    return { error: paymentPublicMessage(error) };
   }
 }

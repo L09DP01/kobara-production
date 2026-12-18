@@ -21,7 +21,7 @@ export const guides: Record<string, Guide> = {
     provider: "natcash",
     sections: [
       { title: "Ce qui est particulier avec NatCash", paragraphs: [
-        "Le parcours dépend de la configuration du marchand. Avec la passerelle SMS, le checkout affiche le numéro destinataire, le montant et un contenu de référence. Le client doit utiliser cette référence lors du transfert. Dans un parcours fournisseur, la destination peut être différente : utilisez toujours le lien retourné, sans reconstruire une URL à partir d’un numéro.",
+        "Votre serveur crée un paiement NatCash en envoyant provider égal à natcash à l’API Kobara, puis ouvre le lien retourné au client. Ne reconstruisez pas l’URL du fournisseur. Le client suit les étapes de paiement ou d’autorisation sur la page proposée.",
         "Un paiement peut rester en attente pendant que le client effectue le transfert ou que la confirmation est rapprochée. Ne déclarez pas immédiatement une commande en échec parce que le navigateur a été fermé. Affichez un état d’attente dans votre boutique et laissez votre serveur recevoir l’événement de confirmation. Une nouvelle demande pourrait créer une deuxième référence.",
         "Avant de mettre le bouton en ligne, activez NatCash dans votre compte marchand et vérifiez le routage choisi. Configurez également le webhook correspondant à votre environnement. L’API ne remplace pas cette configuration : une demande correctement créée ne garantit pas que tous les moyens soient disponibles pour votre compte."
       ] },
@@ -29,7 +29,7 @@ export const guides: Record<string, Guide> = {
         "Frais des paiements locaux : " + fact(kobaraFacts.localFee) + ". Montant minimum NatCash : " + fact(kobaraFacts.natcashMinimum) + ". Frais d’installation : " + fact(kobaraFacts.installationFee) + ". Abonnement : " + fact(kobaraFacts.subscription) + ".",
         "Ces éléments doivent être vérifiés pour votre compte avant de publier un prix dans votre application. Distinguez le montant demandé, les frais appliqués et le net marchand. Ne calculez pas un revenu définitif à partir du seul montant saisi par le client : utilisez les données de confirmation et les relevés du dashboard pour rapprocher les opérations."
       ] },
-      { title: "Le même flux que MonCash", paragraphs: [
+      { title: "Créer et confirmer un paiement NatCash", paragraphs: [
         "Créez d’abord une commande dans votre base avec un identifiant stable et un montant calculé côté serveur. Envoyez ensuite une requête de création avec provider égal à natcash. Conservez l’identifiant retourné avec la tentative avant de remettre le lien au navigateur. Le client peut alors suivre les instructions du checkout sans que votre application collecte ses identifiants de portefeuille.",
         "Si la connexion tombe avant la réponse, réutilisez la même clé d’idempotence et le même corps. Un conflit peut indiquer que la demande précédente est encore en cours ou que son contenu diffère. Attendez de connaître son résultat avant de créer une nouvelle tentative. La page de retour doit présenter le résultat connu de votre serveur plutôt que supposer que le paiement a réussi.",
         "Pour le suivi, prévoyez une transition de commande en attente vers payée uniquement après validation de l’événement. Fréquence de vérification : " + fact(kobaraFacts.statusCheckInterval) + ". Expiration : " + fact(kobaraFacts.paymentExpiry) + ". Ces paramètres ne doivent pas être déduits du temps passé sur la page."

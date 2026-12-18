@@ -27,7 +27,15 @@ export function CardSetup(){
     }catch{fail('Configuration temporairement indisponible.')}
     finally{lock(false)}
   }
-  useEffect(()=>{void run('state')},[])
+  useEffect(()=>{
+    let active=true
+    void configureCards().then(result=>{
+      if(!active||!result)return
+      if('error' in result)fail(result.error||'Configuration indisponible')
+      else set(result)
+    }).catch(()=>{if(active)fail('Configuration temporairement indisponible.')})
+    return()=>{active=false}
+  },[])
   if(!s)return null
   const section=s.sections[s.index]
   const btn='rounded-md bg-orange-500 px-4 py-2 font-semibold text-black disabled:opacity-40'
@@ -54,14 +62,27 @@ export function CardSetup(){
     </>:<form className="grid gap-3 [&_input]:bg-transparent" onInput={e=>enable(e.currentTarget.checkValidity())} onSubmit={e=>{
       e.preventDefault()
       const f=new FormData(e.currentTarget)
-      void run('submit',{mode:f.get('mode'),shop:f.get('shop'),activity:f.get('activity'),accept:f.has('accept')})
+      void run('submit',{mode:f.get('mode'),shop:f.get('shop'),domains:f.get('domains'),activity:f.get('activity'),accept:f.has('accept')})
     }}>
       <select aria-label="Compte de paiement" name="mode" className="bg-slate-900 p-2"><option value="kobara">Continuer avec Kobara</option>{s.country==='US'&&<option value="connect">Connecter Stripe</option>}</select>
       <input name="shop" type="url" required pattern="https://.+" maxLength={500} placeholder="https://votre-boutique.com" className="rounded border p-2"/>
+      <label className="grid gap-2">Domaines de paiement autorisés
+        <textarea name="domains" maxLength={3000} placeholder="https://boutique.example.com" className="rounded border bg-transparent p-2"/>
+        <span className="text-xs text-slate-400">Une adresse HTTPS par ligne, sans chemin. Le domaine de votre boutique est inclus. Les domaines seront examinés avec votre demande.</span>
+      </label>
       <textarea name="activity" required minLength={20} maxLength={1500} placeholder="Décrivez votre activité (20 caractères minimum)" className="rounded border bg-transparent p-2"/>
       <label><input name="accept" required type="checkbox"/> J’accepte les conditions, le tarif et les règles de litige ({s.version}).</label>
       <button className={btn} disabled={!valid||busy}>Envoyer ma demande</button>
     </form>:s.status==='pending'&&s.connect?<button type="button" disabled={busy} className={btn} onClick={()=>run('connect')}>Connecter ou vérifier Stripe</button>:<p>{s.status==='approved'?'Demande approuvée':s.status==='pending'?'En attente de validation':'Paiements suspendus'}</p>}
     {error&&<p role="alert">{error}</p>}
+    {!!s.origins.length&&<div><h4 className="font-semibold">Domaines déclarés</h4><ul>{s.origins.map((origin:string)=><li key={origin}>{origin}</li>)}</ul></div>}
+    {s.status==='approved'&&<form className="grid gap-2" onSubmit={e=>{
+      e.preventDefault();void run('domains',{domains:new FormData(e.currentTarget).get('domains')})
+    }}>
+      <label htmlFor="card-checkout-domains">Modifier les domaines autorisés</label>
+      <textarea id="card-checkout-domains" name="domains" required maxLength={3000} defaultValue={s.origins.join('\n')} className="rounded border bg-transparent p-2"/>
+      <p className="text-xs text-slate-400">La modification soumet à nouveau la configuration carte à validation.</p>
+      <button className={btn} disabled={busy}>Demander la validation des domaines</button>
+    </form>}
   </div>
 }

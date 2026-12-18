@@ -3,6 +3,8 @@ import 'server-only';
 import { createAdminClient } from '@/utils/supabase/admin';
 import { TelegramClient } from './telegram-client';
 import { getMerchantAccountTelegramLink } from '@/lib/server/account-settings';
+import {escapeTelegramText} from '@/lib/payment-public-errors';
+import {getWithdrawalUserMessage} from '@/lib/withdrawal-error-message';
 
 export class TelegramNotifierService {
   static async notifyB2BTransferReceived(params: {
@@ -70,9 +72,9 @@ export class TelegramNotifierService {
     const net = Number(payment.net_amount || gross);
     const fee = Number(payment.fee_amount || 0);
     const currency = payment.currency || 'HTG';
-    const method = (payment.payment_method || 'Mobile Money').toUpperCase();
-    const customerInfo = payment.customers?.name || payment.customers?.phone || payment.metadata?.customer_phone || 'Client Kobara';
-    const reference = payment.transaction_reference || payment.external_reference || payment.id.substring(0, 8);
+    const method = escapeTelegramText(String(payment.payment_method || 'Paiement').toUpperCase());
+    const customerInfo = escapeTelegramText(payment.customers?.name || payment.customers?.phone || payment.metadata?.customer_phone || 'Client Kobara');
+    const reference = escapeTelegramText(payment.transaction_reference || payment.external_reference || payment.id.substring(0, 8));
     const businessName = String(payment.merchants?.business_name || 'Business Kobara')
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -134,9 +136,9 @@ Votre solde disponible réel a été mis à jour.
 ${icon} <b>${title.toUpperCase()} (LIVE)</b>
 
 💰 <b>Montant :</b> <code>${amount.toLocaleString('fr-HT')} HTG</code>
-📱 <b>Méthode / Destinataire :</b> ${withdrawal.method} (${withdrawal.receiver || 'Compte'})
-🆔 <b>Statut :</b> <code>${withdrawal.status}</code>
-${withdrawal.error_message ? `⚠️ <b>Motif :</b> ${withdrawal.error_message}\n` : ''}
+📱 <b>Méthode / Destinataire :</b> ${escapeTelegramText(withdrawal.method)} (${escapeTelegramText(withdrawal.receiver || 'Compte')})
+🆔 <b>Statut :</b> <code>${escapeTelegramText(withdrawal.status)}</code>
+${withdrawal.error_message ? `⚠️ <b>Motif :</b> ${escapeTelegramText(getWithdrawalUserMessage(withdrawal.error_message))}\n` : ''}
 📅 <b>Date :</b> ${new Date().toLocaleString('fr-HT')}
     `.trim();
 

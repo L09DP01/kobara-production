@@ -117,7 +117,7 @@ export class TelegramBusinesses {
       }
       const result = await createOwnedBusiness(account.ownerId, account.merchant.id, state.details);
       if (result.error || !result.merchantId) {
-        await TelegramClient.sendMessage(chatId, result.error || 'La création a échoué.');
+        await TelegramClient.sendMessage(chatId, 'La création du business est indisponible. Vérifiez vos business existants avant de réessayer.');
         return { success: true };
       }
       await saveTelegramBusinessState(chatId, {}, result.merchantId, account.merchant.id);

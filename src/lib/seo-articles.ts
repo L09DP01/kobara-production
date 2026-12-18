@@ -51,7 +51,7 @@ export const articles: Record<string, Article> = {
     published: "2026-12-18", updated: "2026-12-18",
     sections: [
       { title: "1. Choisir le parcours", paragraphs: [
-        "Kobara expose une API de passerelle pour NatCash. Ce contrat ne correspond pas à l’API officielle de Natcom. Vérifiez dans votre compte marchand que le moyen est activé et que le routage choisi correspond à votre activité. Une configuration utilisant la passerelle SMS peut présenter le numéro destinataire et le contenu à inscrire dans le transfert. Un autre routage peut diriger le client vers une page du fournisseur.",
+        "Kobara expose une API de passerelle pour NatCash. Ce contrat ne correspond pas à l’API officielle de Natcom. Vérifiez dans votre compte marchand que le moyen est activé. Créez une demande avec provider natcash depuis votre serveur et dirigez le client vers le lien de paiement retourné par Kobara.",
         "Votre application n’a pas à reproduire ces écrans. Utilisez le lien retourné par Kobara et affichez une explication simple avant la redirection. Le client doit comprendre qu’il devra terminer le paiement dans le parcours proposé. Ne lui demandez jamais son code secret de portefeuille ni un code à usage unique dans votre propre formulaire."
       ] },
       { title: "2. Préparer les données serveur", paragraphs: [
@@ -64,7 +64,7 @@ export const articles: Record<string, Article> = {
       ] },
       { title: "4. Expliquer l’attente", paragraphs: [
         "Un paiement en attente n’est pas un paiement échoué. Le client peut avoir besoin de passer dans son application de portefeuille ou de suivre des instructions affichées par Kobara. Votre boutique peut afficher la référence de commande et un état d’attente. Évitez de demander au client de recommencer tant que la première demande n’a pas un résultat connu.",
-        "Si le client ferme la page, votre serveur doit continuer à recevoir les événements. Une actualisation de navigateur ne doit pas réinitialiser la commande. Pour une passerelle SMS, la référence de contenu sert au rapprochement du transfert : le client doit suivre les instructions exactes de la page de paiement. N’inventez pas un code de référence dans votre application."
+        "Si le client ferme la page, votre serveur doit continuer à recevoir les événements. Une actualisation de navigateur ne doit pas réinitialiser la commande. Conservez l’identifiant Kobara et réutilisez le lien de la demande NatCash existante lorsque son statut le permet."
       ] },
       { title: "5. Authentifier les notifications", paragraphs: [
         "Configurez votre route webhook pour recevoir les octets du corps avant le parsing JSON. Utilisez le secret de l’endpoint et le timestamp fourni par Kobara pour recalculer le HMAC selon la documentation. Vérifiez la fenêtre temporelle et comparez les signatures en temps constant. Une signature absente ou invalide doit être rejetée sans modifier la commande.",

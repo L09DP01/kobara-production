@@ -3,6 +3,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { DevelopersClient } from "./developers-client";
 import { getMerchantSubscriptionEntitlement } from '@/lib/server/plans';
 import { redirect } from 'next/navigation';
+import Link from 'next/link';
 
 export default async function DevelopersPage() {
   const session = await auth();
@@ -95,6 +96,8 @@ export default async function DevelopersPage() {
   };
 
   return (
+    <>
+    <Link href="/dashboard/developers/widgets" className="m-6 inline-flex text-orange-400 underline">Widgets de paiement</Link>
     <DevelopersClient
       merchant={merchant}
       livePublicKey={livePublicKey}
@@ -102,5 +105,6 @@ export default async function DevelopersPage() {
       usage={usage}
       subscription={subscription}
     />
+    </>
   );
 }

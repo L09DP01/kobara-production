@@ -95,5 +95,5 @@ export function getWithdrawalUserMessage(
     );
   }
 
-  return withRefund(normalized, refunded);
+  return withRefund(options.fallback || 'Le retrait n’a pas pu être traité pour le moment. Réessayez dans quelques minutes.', refunded);
 }

@@ -3,7 +3,7 @@ Contributors: kobara
 Tags: woocommerce, payment gateway, moncash, natcash, haiti
 Requires at least: 6.0
 Tested up to: 6.7
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 Requires PHP: 7.4
 License: GPLv2 or later
 
@@ -37,6 +37,10 @@ The unified checkout displays only the methods enabled for the merchant. A merch
 Never place a Production key in Sandbox mode or a Sandbox key in Production mode.
 
 == Changelog ==
+
+= 2.0.1 =
+* Keep provider, server and network diagnostics out of customer notices.
+* Validate HTTPS checkout URLs and preserve payment URL compatibility.
 
 = 2.0.0 =
 * Added the Kobara unified checkout and all supported provider selections.

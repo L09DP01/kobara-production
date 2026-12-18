@@ -19,8 +19,8 @@ export const articleDetails: Record<string, GuideSection[]> = {
     ] },
   ],
   "comment-integrer-natcash-api": [
-    { title: "Comprendre le contenu de référence", paragraphs: [
-      "Dans un parcours SMS Gateway, le contenu affiché sur le checkout sert à associer un transfert à une demande. Le client doit copier exactement ce contenu dans le champ prévu par son portefeuille. Votre application ne doit pas générer sa propre référence de transfert ni tenter de confirmer le paiement à partir d’un texte saisi dans un formulaire. Conservez plutôt l’identifiant de paiement retourné par l’API. Le rapprochement dépend du traitement configuré chez Kobara et ne doit pas être reproduit dans votre boutique."
+    { title: "Conserver la référence du paiement", paragraphs: [
+      "L’identifiant retourné par l’API permet de relier le paiement NatCash à votre commande. Enregistrez-le avant de rediriger le client vers le lien retourné. Ne déduisez pas la réussite du paiement du seul retour du navigateur : attendez la notification signée et vérifiez les données avant de confirmer la commande."
     ] },
     { title: "Éviter les doubles demandes sur mobile", paragraphs: [
       "Un réseau mobile peut interrompre la réponse après que votre serveur a envoyé la demande. Désactivez temporairement le bouton pendant l’appel, mais ne comptez pas uniquement sur cette protection visuelle. Stockez une clé stable côté serveur et utilisez-la pour les requêtes répétées de la même tentative. Si le client revient sur la page, rechargez la commande existante. Un changement de montant ou de devise exige une décision explicite sur la tentative précédente avant de créer une autre demande."

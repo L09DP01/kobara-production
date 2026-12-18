@@ -19,7 +19,7 @@ curl https://api.kobara.app/v1/payments \
   -d '{"amount":500,"currency":"HTG","provider":"natcash","success_url":"https://example.com/orders/2042"}'
 ```
 
-Sauvegardez `data.id` et le montant renvoyé avec votre commande, puis ouvrez `data.payment_url` sans attendre le webhook. Quand le marchand utilise le routage SMS Gateway, ce lien ouvre la page NatCash de Kobara avec le montant et la référence à saisir. Le routage Web peut envoyer le client vers le fournisseur. Le nom et le téléphone du payeur ne sont pas requis dans cet exemple.
+Sauvegardez `data.id` et le montant renvoyé avec votre commande NatCash, puis ouvrez `data.payment_url` sans attendre le webhook. Le client suit le parcours proposé par le lien retourné. Le nom et le téléphone du payeur ne sont pas requis dans cet exemple.
 
 ## Confirmer la réception, même si le client ferme la page
 

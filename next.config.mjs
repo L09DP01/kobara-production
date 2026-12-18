@@ -16,10 +16,6 @@ const nextConfig = {
         source: '/(.*)',
         headers: [
           {
-            key: 'X-Frame-Options',
-            value: 'DENY',
-          },
-          {
             key: 'X-Content-Type-Options',
             value: 'nosniff',
           },
@@ -32,6 +28,10 @@ const nextConfig = {
             value: 'geolocation=(), microphone=(), camera=()',
           }
         ],
+      },
+      {
+        source: '/((?!api/checkout/modal/).*)',
+        headers: [{ key: 'X-Frame-Options', value: 'DENY' }],
       },
     ];
   },

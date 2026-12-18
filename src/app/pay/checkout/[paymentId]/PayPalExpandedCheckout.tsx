@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CreditCard, Loader2, Lock } from 'lucide-react';
+import {paymentPublicMessage} from '@/lib/payment-public-errors';
 
 export type PayPalCheckoutMethod = 'card' | 'paypal' | 'apple_pay' | 'google_pay';
 
@@ -191,7 +192,7 @@ export function PayPalExpandedCheckout({
         onEligibilityChange(nextEligibility);
         setReady(true);
       } catch (error) {
-        if (active) onError(error instanceof Error ? error.message : "Impossible d'initialiser le paiement.");
+        if (active) onError(paymentPublicMessage(error));
       }
     }
 
@@ -228,7 +229,7 @@ export function PayPalExpandedCheckout({
         cvvContainer!.appendChild(cvv);
         cardSessionRef.current = session;
       } catch (error) {
-        onError(error instanceof Error ? error.message : "Impossible d'afficher les champs de carte.");
+        onError(paymentPublicMessage(error));
       }
     }
 
@@ -296,7 +297,7 @@ export function PayPalExpandedCheckout({
                 await captureOrder(order.orderId, 'apple_pay');
               } catch (error) {
                 appleSession.completePayment({ status: window.ApplePaySession.STATUS_FAILURE });
-                onError(error instanceof Error ? error.message : 'Apple Pay a refusé le paiement.');
+                onError(paymentPublicMessage(error));
                 setBusy(false);
               }
             };
@@ -304,7 +305,7 @@ export function PayPalExpandedCheckout({
             appleSession.begin();
           } catch (error) {
             setBusy(false);
-            onError(error instanceof Error ? error.message : "Impossible d'ouvrir Apple Pay.");
+            onError(paymentPublicMessage(error));
           }
         };
         button.addEventListener('click', onClick);
@@ -336,7 +337,7 @@ export function PayPalExpandedCheckout({
               return { transactionState: 'SUCCESS' };
             } catch (error) {
               setBusy(false);
-              onError(error instanceof Error ? error.message : 'Google Pay a refusé le paiement.');
+              onError(paymentPublicMessage(error));
               return { transactionState: 'ERROR', error: { reason: 'PAYMENT_DATA_INVALID', message: 'Paiement refusé.', intent: 'PAYMENT_AUTHORIZATION' } };
             }
           },
@@ -363,7 +364,7 @@ export function PayPalExpandedCheckout({
       if (!disposed) walletContainer.appendChild(button);
     }
 
-    mountWalletButton().catch((error) => onError(error instanceof Error ? error.message : 'Portefeuille indisponible.'));
+    mountWalletButton().catch((error) => onError(paymentPublicMessage(error)));
     return () => {
       disposed = true;
       cleanup();
@@ -404,7 +405,7 @@ export function PayPalExpandedCheckout({
       await captureOrder(order.orderId, 'card');
     } catch (error) {
       setBusy(false);
-      onError(error instanceof Error ? error.message : 'Le paiement par carte a échoué.');
+      onError(paymentPublicMessage(error));
     }
   };
 
@@ -418,14 +419,14 @@ export function PayPalExpandedCheckout({
         onCancel: () => setBusy(false),
         onError: (error: any) => {
           setBusy(false);
-          onError(error?.message || 'Le paiement a échoué.');
+          onError(paymentPublicMessage(error));
         },
       });
       const orderPromise = createOrder('paypal').then((order) => ({ orderId: order.orderId }));
       await session.start({ presentationMode: 'auto' }, orderPromise);
     } catch (error) {
       setBusy(false);
-      onError(error instanceof Error ? error.message : "Impossible d'ouvrir le paiement.");
+      onError(paymentPublicMessage(error));
     }
   };
 

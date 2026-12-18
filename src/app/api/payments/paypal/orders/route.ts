@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('[PayPal Create Order]', error);
     return NextResponse.json({
-      error: error instanceof Error ? error.message : "Impossible de créer l'ordre PayPal.",
+      error: 'Le paiement PayPal ne peut pas être ouvert. Vérifiez votre commande avant de réessayer.',
     }, { status: 400 });
   }
 }

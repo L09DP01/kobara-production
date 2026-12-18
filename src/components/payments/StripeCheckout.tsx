@@ -1,47 +1,26 @@
 'use client'
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {loadStripe,type StripePaymentElement,type StripeExpressCheckoutElement} from '@stripe/stripe-js'
 import {createPortal} from 'react-dom'
 import {PaymentBrandMarks} from './PaymentBrandMarks'
+import {paymentPublicMessage} from '@/lib/payment-public-errors'
+
+const subscribeDevice=()=>()=>{}
 
 export function useDeviceWallet(enabledPaymentMethods: { apple_pay: boolean; google_pay: boolean }) {
-  const [wallet, setWallet] = useState<'apple_pay' | 'google_pay' | null>(null);
-  useEffect(() => {
+  return useSyncExternalStore<'apple_pay'|'google_pay'|null>(subscribeDevice,() => {
     const apple = (window as Window & { ApplePaySession?: { canMakePayments(): boolean } }).ApplePaySession;
     try {
       if (enabledPaymentMethods.apple_pay && apple?.canMakePayments()) {
-        setWallet('apple_pay');
-        return;
+        return 'apple_pay';
       }
     } catch { /* Apple Pay unavailable in this context */ }
-    setWallet(enabledPaymentMethods.google_pay && !/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'google_pay' : null);
-  }, [enabledPaymentMethods.apple_pay, enabledPaymentMethods.google_pay]);
-  return wallet;
-}
-
-const checkoutErrors: Record<string,string> = {
-  ORIGIN: 'Ouvrez le lien de paiement directement dans votre navigateur.',
-  CONFIG: 'La configuration Stripe de la boutique est incomplète ou incompatible avec le mode choisi.',
-  EXPIRED: 'Cette commande a expiré. Créez une nouvelle commande depuis la boutique.',
-  SESSION: 'Commande déjà traitée ou indisponible pour ce mode de paiement. Vérifiez son statut.',
-  METHOD: 'Ce moyen de paiement est désactivé pour cette boutique.',
-  MERCHANT: 'Le compte marchand ne peut pas accepter cette carte actuellement.',
-  MARKETPLACE: 'Paiement par carte en attente d’activation sur la plateforme.',
-  CONNECT: 'Le compte Stripe de la boutique est indisponible.',
-  MINIMUM: 'Le montant converti doit atteindre 0,84 USD pour couvrir les frais de carte. Choisissez un autre moyen de paiement.',
-  AMOUNT: 'Montant hors limites pour la carte.',
-  EXCHANGE: 'Conversion indisponible. Réessayez plus tard.',
-  QUOTE_CHANGED: 'Le montant a changé. Fermez et rouvrez cette fenêtre pour vérifier le nouveau montant.',
-  RATE_LIMIT: 'Trop de tentatives. Patientez une minute.',
-  DATABASE: 'Service de commande temporairement indisponible.',
-  LOCK: 'La commande a changé. Vérifiez son statut avant de réessayer.',
-  INTENT: 'Impossible de préparer le paiement Stripe. Vérifiez le statut de la commande.',
-  BIND: 'Vérification de la commande nécessaire. Ne payez pas une deuxième fois.',
+    return enabledPaymentMethods.google_pay && !/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'google_pay' : null;
+  },()=>null);
 }
 
 export function StripeCheckout({paymentId,method,openOnMount=false}:{paymentId:string;method:string;openOnMount?:boolean}){
-  const [open,setOpen]=useState(false)
-  useEffect(()=>{if(openOnMount)setOpen(true)},[openOnMount])
+  const [open,setOpen]=useState(openOnMount)
   const [message,setMessage]=useState('')
   const [label,setLabel]=useState('')
   const [order,setOrder]=useState('')
@@ -61,10 +40,7 @@ export function StripeCheckout({paymentId,method,openOnMount=false}:{paymentId:s
         body:JSON.stringify({paymentId,method,quote:expected===undefined,expected})})
       if(!res.ok){
         const data = await res.json().catch(()=>null)
-        const code = typeof data?.code==='string' && Object.hasOwn(checkoutErrors,data.code)
-          ? data.code : res.status===429 ? 'RATE_LIMIT' : 'HTTP_'+res.status
-        const trace = typeof data?.trace==='string' && /^[a-f0-9-]{12}$/.test(data.trace) ? ' · '+data.trace : ''
-        throw Error((checkoutErrors[code] || 'La boutique ne peut pas joindre le service de paiement.')+' ('+code+trace+')')
+        throw {code:res.status===429?'RATE_LIMIT':data?.code}
       }
       return res.json()
     }
@@ -83,15 +59,15 @@ export function StripeCheckout({paymentId,method,openOnMount=false}:{paymentId:s
         sending=true;setBusy(true);setMessage('')
         try{
           const submitted=await elements.submit()
-          if(submitted.error)throw Error(submitted.error.message)
+          if(submitted.error)throw submitted.error
           const {clientSecret}=await request(amount)
           const back=new URL('/checkout/'+paymentId,location.origin)
           if(location.hostname==='localhost'||location.hostname==='127.0.0.1')back.pathname='/pay'+back.pathname
           back.searchParams.set('stripe_return','1')
           const result=await stripe.confirmPayment({elements,clientSecret,confirmParams:{return_url:back.href},redirect:'if_required'})
-          if(result.error)throw Error(result.error.message)
+          if(result.error)throw result.error
           location.assign(back.href)
-        }catch(e){setMessage(e instanceof Error?e.message:'Vérification nécessaire.');sending=false;setBusy(false)}
+        }catch(e){setMessage(paymentPublicMessage(e));sending=false;setBusy(false)}
       }
       confirm.current=pay
       if(method==='card'){
@@ -100,13 +76,13 @@ export function StripeCheckout({paymentId,method,openOnMount=false}:{paymentId:s
         element.on('loaderror',()=>setMessage('Impossible de charger le formulaire sécurisé.'))
       }else{
         const wallet=method==='apple_pay'?'applePay':'googlePay'
-        element=elements.create('expressCheckout',{paymentMethods:{applePay:wallet==='applePay'?'auto':'never',googlePay:wallet==='googlePay'?'auto':'never',link:'never',paypal:'never',amazonPay:'never',klarna:'never'}})
+        element=elements.create('expressCheckout',{paymentMethods:{applePay:wallet==='applePay'?'always':'never',googlePay:wallet==='googlePay'?'auto':'never',link:'never',paypal:'never',amazonPay:'never',klarna:'never'}})
         element.on('ready',e=>{if(!e.availablePaymentMethods?.[wallet])setMessage('Portefeuille indisponible sur ce navigateur.')})
         element.on('confirm',pay)
       }
       element.mount(fields.current)
     }
-    setup().catch(e=>{if(!stopped)setMessage(e.message)})
+    setup().catch(e=>{if(!stopped)setMessage(paymentPublicMessage(e))})
     return ()=>{stopped=true;element?.destroy();confirm.current=undefined}
   },[open,method,paymentId])
   const style='w-full rounded-lg bg-orange-500 p-3 font-semibold text-black disabled:opacity-50'

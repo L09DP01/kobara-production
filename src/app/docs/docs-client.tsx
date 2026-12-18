@@ -75,6 +75,7 @@ export function DocsClient({
       <div className="flex flex-col gap-1">
         <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#AAB3C2]/50 px-4 mb-3">SDKs & Libraries</h3>
         <NavItem id="javascript-sdk" label="JavaScript SDK" />
+        <NavItem id="payment-sdk" label="Widget et modal Kobara" />
         <NavItem id="nodejs-sdk" label="Node.js SDK" />
         <NavItem id="python-sdk" label="Python SDK" />
         <NavItem id="php-sdk" label="PHP SDK" />

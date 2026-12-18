@@ -56,7 +56,7 @@ export async function POST(
   } catch (error) {
     console.error('[PayPal Capture]', error);
     return NextResponse.json({
-      error: error instanceof Error ? error.message : 'La capture du paiement a échoué.',
+      error: 'La confirmation du paiement est indisponible. Vérifiez votre commande avant de réessayer.',
     }, { status: 400 });
   }
 }

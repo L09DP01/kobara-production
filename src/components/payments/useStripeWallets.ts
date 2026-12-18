@@ -19,7 +19,7 @@ export function useStripeWallets(config?:WalletConfig){
     void loadStripe(pk,{locale:'fr'}).then(stripe=>{
       if(stopped||!stripe)return
       const elements=stripe.elements({mode:'payment',currency:'usd',amount,allowedPaymentMethodTypes:['card']})
-      element=elements.create('expressCheckout',{paymentMethods:{applePay:'auto',googlePay:'auto',link:'never',paypal:'never',amazonPay:'never',klarna:'never'}})
+      element=elements.create('expressCheckout',{paymentMethods:{applePay:'always',googlePay:'auto',link:'never',paypal:'never',amazonPay:'never',klarna:'never'}})
       element.on('ready',({availablePaymentMethods:m})=>{
         if(!stopped)set({key,apple_pay:!!m?.applePay,google_pay:!!m?.googlePay})
       })

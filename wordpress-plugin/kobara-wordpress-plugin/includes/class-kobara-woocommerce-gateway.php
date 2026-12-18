@@ -80,7 +80,7 @@ class Kobara_WC_Gateway extends WC_Payment_Gateway {
             );
         } else {
             wc_add_notice(
-                sprintf(__('Payment error: %s', 'kobara-payments-for-woocommerce'), esc_html($result['message'])),
+                esc_html(Kobara_API_Client::customer_message($result['code'] ?? '')),
                 'error'
             );
             return null;
