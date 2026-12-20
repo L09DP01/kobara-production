@@ -61,7 +61,9 @@ export function PaymentMethodsSettings({ initialState }: { initialState: Merchan
       {error && <div role="alert" className="mx-5 mt-5 rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-sm text-red-300 sm:mx-6">{error}</div>}
 
       <div className="divide-y divide-white/10">
-        {METHODS.map((method) => {
+        {[{title:'Carte bancaire',methods:['card','apple_pay','google_pay']},{title:'Autres moyens de paiement',methods:['paypal','moncash','natcash']}].map(group=><fieldset key={group.title} className="py-3">
+          <legend className="px-5 pt-4 text-sm font-bold text-white sm:px-6">{group.title}</legend>
+        {group.methods.map(id=>METHODS.find(method=>method.id===id)!).map((method) => {
           const Icon = method.icon;
           const eligible = state.eligible[method.id];
           const pending = state.marketplacePending && ['card', 'apple_pay', 'google_pay'].includes(method.id);
@@ -90,7 +92,7 @@ export function PaymentMethodsSettings({ initialState }: { initialState: Merchan
               </Switch.Root>
             </div>
           );
-        })}
+        })}</fieldset>)}
       </div>
       <div className="border-t border-white/10 px-5 py-5 sm:px-6">
         <p className="text-xs text-slate-400">MonCash et NatCash sont activés par défaut. Les autres moyens restent optionnels.</p>

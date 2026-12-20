@@ -5,6 +5,7 @@ import {approvedCardAccount,stripeClient,MarketplacePendingError} from '@/lib/se
 import {getMerchantPaymentMethodState} from '@/lib/server/payments/merchant-payment-methods'
 import {getPaymentProviderConfig} from '@/lib/server/payments/gateway'
 import {getClientIp,paymentsLimiter} from '@/lib/server/security/rate-limit'
+import {authorizedCardOptions} from '@/lib/card-category'
 
 export async function POST(req:Request){
   let stage = 'REQUEST'
@@ -19,7 +20,7 @@ export async function POST(req:Request){
     if(req.headers.get('origin')!==new URL(req.url).origin || !req.headers.get('content-type')?.startsWith('application/json'))return denied('ORIGIN')
     if(!(await paymentsLimiter.limit('stripe:'+getClientIp(req.headers))).success)return denied('RATE_LIMIT',429)
     const {paymentId,method,quote,expected}=await req.json()
-    if(typeof paymentId!=='string'||!['card','apple_pay','google_pay'].includes(method))return denied('REQUEST')
+    if(typeof paymentId!=='string'||!['card','apple_pay','google_pay','card_group'].includes(method)||method==='card_group'&&quote!==true)return denied('REQUEST')
     stage = 'CONFIG'
     const {stripe,pk,mode}=stripeClient()
     stage = 'DATABASE'
@@ -37,10 +38,10 @@ export async function POST(req:Request){
       if(!link||link.metadata?.source==='shopify'||(link.expires_at&&!(Date.parse(link.expires_at)>Date.now())))return denied('SESSION')
     }
     stage='MERCHANT'
-    if(p.checkout_methods&&!p.checkout_methods.includes(method))return denied('METHOD')
     const account=await approvedCardAccount(p.merchant_id)
     const {enabled}=await getMerchantPaymentMethodState(p.merchant_id)
-    if(!enabled[method as 'card'|'apple_pay'|'google_pay'])return denied('METHOD')
+    const methods=authorizedCardOptions(enabled,p.checkout_methods,p.stripe_locked?p.payment_source:null)
+    if(!methods.length||method!=='card_group'&&!methods.includes(method))return denied('METHOD')
     const destination=account.mode==='connect'?account.account:null
     if(destination){
       stage = 'CONNECT'
@@ -55,7 +56,7 @@ export async function POST(req:Request){
     const fee=p.stripe_locked?Math.round(Number(p.fee_amount_usd)*100):
       cardFee(amount,Number(env('STRIPE_FEE_BPS')||350),Number(env('STRIPE_FEE_FIXED_CENTS')||80))
     if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(fee)||fee<0||amount<=fee)return denied('AMOUNT')
-    if(quote===true)return Response.json({pk,amount,merchant:p.merchants?.business_name,reference:p.kobara_reference,
+    if(quote===true)return Response.json({pk,amount,methods,merchant:p.merchants?.business_name,reference:p.kobara_reference,
       original:p.amount,currency:p.currency},{headers:{'Cache-Control':'no-store'}})
     if(expected!==amount)return denied('QUOTE_CHANGED')
     stage='LOCK'

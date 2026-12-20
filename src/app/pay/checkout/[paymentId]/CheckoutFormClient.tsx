@@ -10,6 +10,8 @@ import { processUnifiedCheckout } from './actions';
 import { StripeCheckout } from '@/components/payments/StripeCheckout';
 import {useStripeWallets,type WalletConfig} from '@/components/payments/useStripeWallets'
 import type { MerchantPaymentMethodMap } from '@/lib/server/payments/merchant-payment-methods';
+import {cardCategoryAvailable} from '@/lib/card-category';
+import Image from 'next/image';
 
 interface Props {
   wallets?:WalletConfig;
@@ -35,6 +37,7 @@ function isPayPalMethod(value: CheckoutMethod): value is PayPalCheckoutMethod {
 
 function initialSelection(value: string | undefined, enabled: boolean): CheckoutMethod {
   if(value==='moncash'||value==='natcash')return value;
+  if(enabled&&['card','apple_pay','google_pay'].includes(value||''))return 'card';
   if (enabled && ['card', 'paypal', 'apple_pay', 'google_pay'].includes(value || '')) {
     return value as PayPalCheckoutMethod;
   }
@@ -53,9 +56,9 @@ export function CheckoutFormClient({
   enabledPaymentMethods,
 }: Props) {
   const isPaym = config.active_provider === 'paym';
-  const [selectedMethod, setSelectedMethod] = useState<CheckoutMethod>(() => {
+  const [selection, setSelectedMethod] = useState<CheckoutMethod>(() => {
     const requested = initialSelection(initialMethod, allowCardPayment);
-    if (enabledPaymentMethods[requested]) return requested;
+    if (enabledPaymentMethods[requested]||requested==='card'&&(enabledPaymentMethods.apple_pay||enabledPaymentMethods.google_pay)) return requested;
     if (enabledPaymentMethods.moncash) return 'moncash';
     if (enabledPaymentMethods.natcash) return 'natcash';
     if (enabledPaymentMethods.card) return 'card';
@@ -64,6 +67,7 @@ export function CheckoutFormClient({
   });
   const [paypalReady, setPaypalReady] = useState(true);
   const eligibility: Eligibility = {...initialEligibility, paypal:paypalReady, ...useStripeWallets(wallets)};
+  const cardAvailable=allowCardPayment&&cardCategoryAvailable(enabledPaymentMethods,eligibility);
   const [phone, setPhone] = useState(defaultPhone || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,6 +87,10 @@ export function CheckoutFormClient({
     }
     return methods;
   }, [config, enabledPaymentMethods.moncash, enabledPaymentMethods.natcash, isPaym]);
+
+  const visibleMethods:CheckoutMethod[]=[...(cardAvailable?['card' as const]:[]),
+    ...(allowCardPayment&&enabledPaymentMethods.paypal&&eligibility.paypal?['paypal' as const]:[]),...localMethods.map(method=>method.id)];
+  const selectedMethod=visibleMethods.includes(selection)?selection:visibleMethods[0]||'moncash';
 
   const isUssd = selectedMethod === 'moncash' && isPaym && config.paym_moncash_ussd && !config.paym_moncash_web;
 
@@ -113,35 +121,33 @@ export function CheckoutFormClient({
   const paypalOptions: Array<{ id: PayPalCheckoutMethod; title: string; subtitle: string }> = [
     { id: 'card', title: 'Carte bancaire', subtitle: 'Débit ou crédit' },
     { id: 'paypal', title: 'PayPal', subtitle: 'Compte PayPal' },
-    { id: 'apple_pay', title: 'Apple Pay', subtitle: 'Sur les appareils compatibles' },
-    { id: 'google_pay', title: 'Google Pay', subtitle: 'Sur les appareils compatibles' },
   ];
-  const hasAvailableMethod = localMethods.length > 0 || (allowCardPayment && paypalOptions.some((option) => enabledPaymentMethods[option.id] && eligibility[option.id]));
+  const hasAvailableMethod = localMethods.length > 0 || cardAvailable || (allowCardPayment&&enabledPaymentMethods.paypal&&eligibility.paypal);
 
   return (
     <form action={submitLocalPayment} className="space-y-5">
       {error && <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3.5 text-xs text-red-300">{error}</div>}
       <fieldset className="space-y-2.5">
         <legend className="mb-3 text-xs font-bold uppercase text-slate-400">Moyen de paiement</legend>
-        {allowCardPayment && paypalOptions.map((option) => enabledPaymentMethods[option.id] && eligibility[option.id] && (
-          <div key={option.id} className={`overflow-hidden rounded-lg border transition-colors ${selectedMethod === option.id ? 'border-orange-500 bg-orange-500/[0.07]' : 'border-white/10 bg-white/[0.02]'}`}>
+        {allowCardPayment && paypalOptions.map((option) => (option.id==='card'?cardAvailable:enabledPaymentMethods[option.id] && eligibility[option.id]) && (
+          <div key={option.id} className={`overflow-hidden rounded-lg border transition-colors ${selectedMethod === option.id ? 'border-blue-500 bg-blue-500/10' : 'border-white/10 bg-white/[0.02]'}`}>
             <label className="flex min-h-16 cursor-pointer items-center justify-between p-4 hover:bg-white/[0.04]">
               <span className="flex items-center gap-3">
-                <input type="radio" name="checkoutMethod" checked={selectedMethod === option.id} onChange={() => setSelectedMethod(option.id)} className="accent-orange-500" />
+                <input type="radio" name="checkoutMethod" checked={selectedMethod === option.id} onChange={() => setSelectedMethod(option.id)} className="accent-blue-500" />
                 <span><strong className="block text-sm text-white">{option.title}</strong><span className="text-[11px] text-slate-400">{option.subtitle}</span></span>
               </span>
               <PaymentBrandMarks method={option.id} />
             </label>
-            {selectedMethod === option.id && (
+            {selectedMethod === option.id && option.id==='paypal' && (
               <div className="border-t border-white/10 bg-[#0A1120] p-4">
-                {option.id!=='paypal'?<StripeCheckout paymentId={paymentId} method={option.id} openOnMount={initialMethod===option.id}/>:<PayPalExpandedCheckout
+                <PayPalExpandedCheckout
                   paymentId={paymentId}
                   selectedMethod={option.id}
                   customerName={defaultName}
                   customerEmail={defaultEmail}
                   onEligibilityChange={onEligibilityChange}
                   onError={onPayPalError}
-                />}
+                />
               </div>
             )}
           </div>
@@ -152,11 +158,12 @@ export function CheckoutFormClient({
               <input type="radio" name="checkoutMethod" checked={selectedMethod === option.id} onChange={() => setSelectedMethod(option.id)} className="accent-orange-500" />
               <span><strong className="block text-sm text-white">{option.title}</strong><span className="text-[11px] text-slate-400">{option.subtitle}</span></span>
             </span>
-            <span className="flex h-8 w-11 items-center justify-center overflow-hidden rounded bg-white p-1"><img src={option.image} alt="" className="max-h-full max-w-full object-contain" /></span>
+            <span className="flex h-8 w-11 items-center justify-center overflow-hidden rounded bg-white p-1"><Image src={option.image} alt="" width={44} height={32} className="max-h-full max-w-full object-contain" /></span>
           </label>
         ))}
-        {!hasAvailableMethod && <div role="alert" className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-200">Aucun moyen de paiement n'est actuellement disponible pour ce marchand.</div>}
+        {!hasAvailableMethod && <div role="alert" className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-200">Aucun moyen de paiement n&apos;est actuellement disponible pour ce marchand.</div>}
       </fieldset>
+      {selectedMethod==='card'&&cardAvailable&&<StripeCheckout paymentId={paymentId}/>}
 
       {isUssd && (
         <div className="space-y-2 rounded-lg border border-white/10 bg-white/[0.03] p-4">

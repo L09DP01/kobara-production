@@ -15,7 +15,7 @@ function publishableKey(){
 export function walletConfig(enabled:{apple_pay:boolean;google_pay:boolean},amount:number,rate:number){
   if(!(enabled.apple_pay||enabled.google_pay)||!(rate>0))return
   const cents=Math.round(100*amount/rate)
-  if(Number.isSafeInteger(cents)&&cents>0)return {pk:publishableKey(),amount:cents}
+  if(Number.isSafeInteger(cents)&&cents>0)return {pk:publishableKey(),amount:cents,apple_pay:enabled.apple_pay,google_pay:enabled.google_pay}
 }
 
 export function stripeClient(){

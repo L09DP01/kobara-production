@@ -1,14 +1,16 @@
 "use client";
 
-import { Fragment, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import {useStripeWallets,type WalletConfig} from './useStripeWallets'
-import { Lock, ChevronDown, AlertCircle, ShieldCheck, Coins } from "lucide-react";
+import { Lock, ChevronDown, AlertCircle, ShieldCheck,ArrowRight } from "lucide-react";
+import Image from 'next/image';
 import { PaymentProviderConfig } from "@/types/payment-provider";
 import { getNatcashProcessor, normalizePaymAmount } from "@/lib/payment-routing";
 import { PayPalExpandedCheckout, type PayPalCheckoutMethod } from "@/app/pay/checkout/[paymentId]/PayPalExpandedCheckout";
 import {StripeCheckout} from './StripeCheckout';
 import { PaymentBrandMarks } from "@/components/payments/PaymentBrandMarks";
 import type { MerchantPaymentMethodMap } from '@/lib/server/payments/merchant-payment-methods';
+import {cardCategoryAvailable} from '@/lib/card-category';
 
 interface PaymentActionResult {
   redirectUrl?: string;
@@ -55,7 +57,6 @@ export default function PaymentFormClient({
     : providerConfig.paym_moncash_web || providerConfig.paym_moncash_ussd);
   const natcashProcessor = getNatcashProcessor(providerConfig);
   const natcashAvailable = enabledPaymentMethods.natcash && natcashProcessor !== null;
-  const cardAvailable = allowCardPayment && enabledPaymentMethods.card;
   const paypalAvailable = allowCardPayment && enabledPaymentMethods.paypal;
 
   const [choice, setChoice] = useState('');
@@ -79,9 +80,9 @@ export default function PaymentFormClient({
   const linkBaseAmount = productAmount + shippingFee;
   const feesPassedToCustomer = link.metadata?.pass_fees_to_customer === true;
   const wallet = useStripeWallets(wallets);
+  const cardAvailable=allowCardPayment&&cardCategoryAvailable(enabledPaymentMethods,wallet);
   const available = {card: cardAvailable, paypal: paypalAvailable, moncash: moncashAvailable,
-    natcash: natcashAvailable, apple_pay:allowCardPayment&&enabledPaymentMethods.apple_pay&&wallet.apple_pay,
-    google_pay:allowCardPayment&&enabledPaymentMethods.google_pay&&wallet.google_pay};
+    natcash: natcashAvailable};
   const methods = Object.entries(available).filter(([, enabled]) => enabled).map(([key]) => key);
   const selectedMethod = methods.includes(choice) ? choice : methods[0] ?? '';
   const effectiveFeePercent = transactionFeePercent;
@@ -111,7 +112,7 @@ export default function PaymentFormClient({
   };
 
   const hasAvailableMethod = methods.length > 0;
-  const backendProvider = selectedMethod;
+  const backendProvider = selectedMethod==='card'?(enabledPaymentMethods.card?'card':enabledPaymentMethods.apple_pay&&wallet.apple_pay?'apple_pay':'google_pay'):selectedMethod;
   const isInternationalMethod = ['card', 'paypal', 'apple_pay', 'google_pay'].includes(backendProvider);
   const internationalMethod = isInternationalMethod ? backendProvider as PayPalCheckoutMethod : null;
 
@@ -322,18 +323,13 @@ export default function PaymentFormClient({
                   )}
                 </div>
                 <div>
-                  <span className="text-sm font-bold text-white block">Carte Bancaire</span>
-                  <span className="text-[11px] text-slate-400">Débit & Crédit</span>
+                  <span className="text-sm font-bold text-white block">Carte bancaire</span>
+                  <span className="text-[11px] text-slate-400">Cartes et portefeuilles compatibles</span>
                 </div>
               </div>
 
               <PaymentBrandMarks method="card" />
             </label>
-            {selectedMethod === 'card' && internationalPaymentId && internationalMethod === 'card' && (
-              <div className="rounded-lg border border-orange-500/30 bg-[#0A1120] p-4 lg:col-span-2 lg:p-6">
-                <StripeCheckout key={internationalPaymentId} paymentId={internationalPaymentId} method="card" openOnMount />
-              </div>
-            )}
             </>
           )}
 
@@ -399,7 +395,7 @@ export default function PaymentFormClient({
               </div>
 
               <div className="w-10 h-7 rounded bg-white p-0.5 flex items-center justify-center overflow-hidden shrink-0">
-                <img src="/moncash.png" alt="MonCash" className="w-full h-full object-contain" />
+                <Image src="/moncash.png" alt="MonCash" width={40} height={28} className="w-full h-full object-contain" />
               </div>
             </label>
           )}
@@ -430,55 +426,21 @@ export default function PaymentFormClient({
               </div>
 
               <div className="w-10 h-7 rounded bg-white p-0.5 flex items-center justify-center overflow-hidden shrink-0">
-                <img src="/natcash.png" alt="NatCash" className="w-full h-full object-contain" />
+                <Image src="/natcash.png" alt="NatCash" width={40} height={28} className="w-full h-full object-contain" />
               </div>
             </label>
           )}
 
 
-          {/* 6. APPLE PAY / GOOGLE PAY (selon l'appareil) */}
-          {(['apple_pay','google_pay'] as const).map(method=>available[method]&&(
-            <Fragment key={method}>
-            <label 
-              onClick={() => setSelectedMethod(method)}
-              className={`flex min-h-16 items-center justify-between rounded-lg border p-4 transition-colors cursor-pointer ${
-                selectedMethod === method
-                  ? 'border-orange-500 bg-orange-500/10'
-                  : 'border-white/10 bg-[#0F1626] hover:bg-white/5'
-              }`}
-            >
-              <input type="radio" name="paymentMethod" value={method} checked={selectedMethod === method} onChange={() => setSelectedMethod(method)} className="sr-only" />
-              <div className="flex items-center gap-3.5">
-                <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
-                  selectedMethod === method ? 'border-orange-500' : 'border-slate-500'
-                }`}>
-                  {selectedMethod === method && (
-                    <div className="w-2.5 h-2.5 rounded-full bg-orange-500" />
-                  )}
-                </div>
-                <div>
-                  <span className="text-sm font-bold text-white block">{method==='apple_pay' ? 'Apple Pay' : 'Google Pay'}</span>
-                  <span className="text-[11px] text-slate-400">Portefeuilles biométriques 1-Clic</span>
-                </div>
-              </div>
-
-              <PaymentBrandMarks method={method} />
-            </label>
-            {selectedMethod === method && internationalPaymentId && internationalMethod && (
-              <div className="rounded-lg border border-orange-500/30 bg-[#0A1120] p-4 lg:col-span-2 lg:p-6">
-                <StripeCheckout key={internationalPaymentId} paymentId={internationalPaymentId} method={internationalMethod} openOnMount />
-              </div>
-            )}
-            </Fragment>
-          ))}
         </div>
         {!hasAvailableMethod && (
           <div role="alert" className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-200">
-            Aucun moyen de paiement n'est actuellement disponible pour ce marchand.
+            Aucun moyen de paiement n&apos;est actuellement disponible pour ce marchand.
           </div>
         )}
       </section>
 
+      {selectedMethod==='card'&&internationalPaymentId&&<StripeCheckout key={internationalPaymentId} paymentId={internationalPaymentId} openOnMount/>}
       {(!internationalPaymentId || !isInternationalMethod) && (
         <button
           type="submit"
@@ -489,12 +451,12 @@ export default function PaymentFormClient({
           <span>
             {isSubmitting
               ? 'Initialisation sécurisée...'
-              : isInternationalMethod
+              : selectedMethod==='card'?'Continuer avec Carte bancaire':isInternationalMethod
                 ? 'Continuer'
                 : `Payer ${displayedChargeAmount > 0 ? `${displayedChargeAmount.toLocaleString('fr-FR')} HTG` : ''}`}
           </span>
           <div className="absolute right-4 opacity-50 group-hover:opacity-100 transition-opacity">
-            <span className="material-symbols-outlined font-bold text-[20px]">arrow_forward</span>
+            <ArrowRight size={20} aria-hidden="true"/>
           </div>
         </button>
       )}

@@ -35,8 +35,14 @@
         const timer=setTimeout(()=>done(available),10000);
         global.addEventListener('message',receive);document.body.append(probe);
       });
-      return s.payment_methods.filter(m=>m in labels&&(!['apple_pay','google_pay'].includes(m)||available[m]))
-        .map(m=>({id:m,display_name:labels[m]}));
+      const cardOptions=s.payment_methods.filter(m=>m==='card'||['apple_pay','google_pay'].includes(m)&&available[m]);
+      const categories=[];
+      for(const method of s.payment_methods){
+        const category=['card','apple_pay','google_pay'].includes(method)?'card':method;
+        if(!['card','paypal','moncash','natcash'].includes(category)||categories.some(item=>item.id===category)||category==='card'&&!cardOptions.length)continue;
+        categories.push({id:category,display_name:labels[category],...(category==='card'?{options:cardOptions}:{})});
+      }
+      return categories;
     }
     async function verify(){
       pollController?.abort();const controller=new AbortController();pollController=controller;
@@ -62,7 +68,8 @@
       try{
         const s=await session();
         if(s.status==='succeeded')return verify();
-        if(s.status!=='pending'||!s.payment_methods.includes(method))throw Error('Moyen de paiement indisponible.');
+        const cardCategory=method==='card'&&s.payment_methods.some(m=>['card','apple_pay','google_pay'].includes(m));
+        if(s.status!=='pending'||!cardCategory&&!s.payment_methods.includes(method))throw Error('Moyen de paiement indisponible.');
         const response=await fetch(api+encodeURIComponent(id)+'/confirm',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({method}),signal:AbortSignal.timeout(10000)});
         if(!response.ok)throw Error('Ce moyen de paiement ne peut pas être ouvert.');
         emit('payment_method.selected',{method,payment_id:s.payment_id});
@@ -71,7 +78,7 @@
           global.location.assign(url.href);return;
         }
         if(!['card','apple_pay','google_pay'].includes(method))throw Error('Moyen inconnu.');
-        if(method!=='card'&&!(await methods()).some(m=>m.id===method))throw Error('Portefeuille indisponible.');
+        if(!(await methods()).some(m=>m.id==='card'&&(method==='card'||m.options?.includes(method))))throw Error('Portefeuille indisponible.');
         const previous=document.activeElement;
         modal=document.createElement('dialog');modal.setAttribute('aria-label','Paiement sécurisé Kobara');
         modal.style.cssText='padding:0;border:0;border-radius:8px;width:min(480px,96vw);height:min(720px,94dvh);background:#101827;overflow:hidden;max-width:96vw;max-height:94dvh';

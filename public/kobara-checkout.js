@@ -2,8 +2,6 @@
   'use strict';
   const options = {
     card: ['Carte bancaire', ['visa', 'mastercard', 'amex']],
-    apple_pay: ['Apple Pay', ['apple-pay']],
-    google_pay: ['Google Pay', ['google-pay']],
     paypal: ['PayPal', ['paypal']]
   };
 
@@ -29,12 +27,8 @@
       group.append(total);
     }
     let count = 0;
-    let apple = false;
-    try { apple = !!window.ApplePaySession?.canMakePayments?.(); } catch { /* restricted iframe */ }
     for (const [method, [label, brands]] of Object.entries(options)) {
-      if (!payment.available_methods.includes(method)) continue;
-      if (method === 'apple_pay' && !apple) continue;
-      if (method === 'google_pay' && (apple && payment.available_methods.includes('apple_pay') || /iPhone|iPad|iPod/.test(navigator.userAgent))) continue;
+      if (method==='card'?!payment.available_methods.some(method=>['card','apple_pay','google_pay'].includes(method)):!payment.available_methods.includes(method)) continue;
       const link = document.createElement('a');
       url.searchParams.set('method', method);
       link.href = url.href;
