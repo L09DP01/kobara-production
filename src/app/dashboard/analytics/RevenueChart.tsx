@@ -1,4 +1,5 @@
 "use client";
+import { formatMinor, type DashboardCurrency } from "@/lib/dashboard-finance";
 
 import {
   AreaChart,
@@ -17,9 +18,11 @@ interface RevenueDataPoint {
 
 interface RevenueChartProps {
   data: RevenueDataPoint[];
+  currency: DashboardCurrency;
+  metric: 'gross' | 'net';
 }
 
-export default function RevenueChart({ data }: RevenueChartProps) {
+export default function RevenueChart({ data, currency, metric }: RevenueChartProps) {
   if (!data || data.length === 0) {
     return (
       <div className="flex min-h-60 flex-1 flex-col items-center justify-center rounded-lg border border-[#27364B] bg-[#0D1828]">
@@ -27,7 +30,7 @@ export default function RevenueChart({ data }: RevenueChartProps) {
           <span className="material-symbols-outlined text-slate-400 text-3xl">bar_chart</span>
         </div>
         <p className="text-white font-bold">Aucune donnée disponible</p>
-        <p className="text-slate-400 text-sm mt-1">Les données de cette période n'ont pas encore été générées.</p>
+        <p className="text-slate-400 text-sm mt-1">Aucune donnée pour cette période.</p>
       </div>
     );
   }
@@ -64,11 +67,12 @@ export default function RevenueChart({ data }: RevenueChartProps) {
             tickLine={false}
             width={48}
             tick={{ fill: '#64748b', fontSize: 11 }}
-            tickFormatter={(value) => `${value.toLocaleString()}`}
+            tickFormatter={(value) => new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 2 }).format(value)}
           />
           <Tooltip 
+            allowEscapeViewBox={{ x: false, y: false }}
             contentStyle={{ borderRadius: '8px', border: '1px solid #34465F', background: '#091321', color: '#fff', boxShadow: '0 12px 30px rgb(0 0 0 / 0.25)' }}
-            formatter={(value: any) => [`${value.toLocaleString()} HTG`, 'Revenus']}
+            formatter={(value) => [formatMinor(Math.round(Number(value) * 100), currency), metric === 'gross' ? 'Volume brut' : 'Encaissé net']}
           />
           <Area 
             type="monotone" 

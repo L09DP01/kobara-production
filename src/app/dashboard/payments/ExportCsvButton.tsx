@@ -14,9 +14,10 @@ export default function ExportCsvButton({ payments }: { payments: any[] }) {
         'Reference Kobara',
         'Nom Client',
         'Email Client',
-        'Montant Brut (HTG)',
-        'Frais (HTG)',
-        'Montant Net (HTG)',
+        'Devise',
+        'Montant Brut',
+        'Frais',
+        'Montant Net',
         'Statut',
         'Methode',
         'Date de creation'
@@ -29,11 +30,12 @@ export default function ExportCsvButton({ payments }: { payments: any[] }) {
           p.kobara_reference || '',
           p.customers?.name || 'Inconnu',
           p.customers?.email || '',
+          p.currency ?? '',
           p.amount,
-          p.fee_amount || 0,
-          p.net_amount || p.amount,
+          p.fee_amount ?? '',
+          p.net_amount ?? '',
           p.status,
-          p.provider || p.payment_method || 'moncash',
+          p.payment_method || p.provider || '',
           new Date(p.created_at).toISOString()
         ].map(value => `"${String(value).replace(/"/g, '""')}"`).join(',');
       });
@@ -51,6 +53,7 @@ export default function ExportCsvButton({ payments }: { payments: any[] }) {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
       console.error("Erreur lors de l'export CSV", error);
     } finally {

@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/utils/supabase/admin';
 
 export type FundsAvailability = {
+  verified: boolean;
   currency: 'HTG' | 'USD';
   environment: 'test' | 'live';
   totalBalance: number;
@@ -25,6 +26,7 @@ export async function getMerchantFundsAvailability(
   if (error || !data) {
     console.error('[FundsAvailability] Unable to load withdrawal availability:', error);
     return {
+      verified: false,
       currency,
       environment,
       totalBalance: Number(fallbackTotal || 0),
@@ -35,6 +37,7 @@ export async function getMerchantFundsAvailability(
   }
 
   return {
+    verified: true,
     currency,
     environment,
     totalBalance: Number(data.total_balance || 0),

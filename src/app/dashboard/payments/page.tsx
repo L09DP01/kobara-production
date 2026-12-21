@@ -5,6 +5,9 @@ import ExportCsvButton from "./ExportCsvButton";
 import { getPaymentMethodDisplay } from "@/lib/payment-method-display";
 import { isReviewAccount } from '@/lib/review-account';
 import { getPaymentListStatus } from '@/lib/payment-list-filter';
+import { CurrencyTotalsView } from '@/components/dashboard/currency-totals';
+import { formatMinor, paymentDay, previousDay, sumConfirmed } from '@/lib/dashboard-finance';
+import { readReportingPayments, readStripeRefundTotals } from '@/lib/server/dashboard-finance';
 
 export default async function PaymentsPage({
   searchParams
@@ -59,39 +62,14 @@ export default async function PaymentsPage({
     return `/payments?${params.toString()}`;
   };
 
-  // Stats
-  const { data: allPaymentsForStats } = await supabase
-    .from('payments')
-    .select('amount, net_amount, fee_amount, status, created_at')
-    .eq('merchant_id', merchant.id)
-    .eq('environment', isReviewAccount(merchant) ? 'test' : 'live');
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  let totalToday = 0;
-  let totalWeek = 0;
-  let refundCount = 0;
-
-  const oneWeekAgo = new Date();
-  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-
-  if (allPaymentsForStats) {
-    allPaymentsForStats.forEach(p => {
-      const pDate = new Date(p.created_at);
-      if (p.status === 'succeeded' || p.status === 'completed') {
-        if (pDate >= today) {
-          totalToday += Number(p.net_amount || p.amount);
-        }
-        if (pDate >= oneWeekAgo) {
-          totalWeek += Number(p.net_amount || p.amount);
-        }
-      }
-      if (p.status === 'refunded') {
-        refundCount++;
-      }
-    });
-  }
+  const environment = isReviewAccount(merchant) ? 'test' : 'live';
+  const [report, refunds] = await Promise.all([
+    readReportingPayments(supabase, merchant.id, environment),
+    readStripeRefundTotals(merchant.id, environment),
+  ]);
+  const day = paymentDay(new Date());
+  const totalToday = report && sumConfirmed(report, environment, 'net', day);
+  const totalWeek = report && sumConfirmed(report, environment, 'gross', previousDay(day, 6));
 
   return (
     <div className="max-w-[1440px] mx-auto w-full space-y-6 md:space-y-8 pb-16">
@@ -111,12 +89,7 @@ export default async function PaymentsPage({
                 <span className="material-symbols-outlined text-[20px] sm:text-[22px]">monetization_on</span>
               </div>
             </div>
-            <h3 className="font-bold text-xl sm:text-2xl text-white tracking-tight">{totalToday.toLocaleString('fr-FR')} <span className="text-sm sm:text-base font-semibold text-slate-500">HTG</span></h3>
-            <div className="mt-2 flex items-center gap-1.5 text-green-400 text-xs sm:text-sm">
-              <span className="material-symbols-outlined text-[14px] sm:text-[16px]">trending_up</span>
-              <span className="font-bold">+0.0%</span>
-              <span className="text-slate-400">vs hier</span>
-            </div>
+            <CurrencyTotalsView totals={totalToday} />
           </div>
           <div className="absolute -right-4 -bottom-4 opacity-[0.03] text-green-400">
             <span className="material-symbols-outlined text-[80px] sm:text-[96px]">monetization_on</span>
@@ -130,16 +103,12 @@ export default async function PaymentsPage({
             <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-500 rounded-l-3xl"></div>
             <div className="p-4 pl-3 sm:p-5 sm:pl-4 md:p-6 md:pl-5">
               <div className="flex justify-between items-start mb-2 sm:mb-3">
-                <p className="text-slate-400 text-[11px] sm:text-xs md:text-sm font-bold">Volume Hebdo</p>
+                <p className="text-slate-400 text-[11px] sm:text-xs md:text-sm font-bold">Volume brut · 7 j</p>
                 <div className="h-7 w-7 sm:h-8 sm:w-8 md:h-10 md:w-10 rounded-xl bg-blue-500/20 flex items-center justify-center text-blue-400">
                   <span className="material-symbols-outlined text-[16px] sm:text-[18px] md:text-[22px]">bar_chart</span>
                 </div>
               </div>
-              <h3 className="font-bold text-base sm:text-lg md:text-xl text-white tracking-tight">{totalWeek.toLocaleString('fr-FR')} <span className="text-[11px] sm:text-xs md:text-sm text-slate-500 font-bold">HTG</span></h3>
-              <div className="mt-1.5 sm:mt-2 flex items-center gap-1 text-slate-400 text-[10px] sm:text-xs">
-                <span className="material-symbols-outlined text-[12px] sm:text-[14px]">trending_flat</span>
-                <span>Stable</span>
-              </div>
+              <CurrencyTotalsView totals={totalWeek} />
             </div>
             <div className="absolute -right-3 -bottom-3 opacity-[0.03] text-blue-400">
               <span className="material-symbols-outlined text-[60px] sm:text-[72px] md:text-[96px]">bar_chart</span>
@@ -156,11 +125,8 @@ export default async function PaymentsPage({
                   <span className="material-symbols-outlined text-[16px] sm:text-[18px] md:text-[22px]">currency_exchange</span>
                 </div>
               </div>
-              <h3 className="font-bold text-base sm:text-lg md:text-xl text-white tracking-tight">0 <span className="text-[11px] sm:text-xs md:text-sm text-slate-500 font-bold">HTG</span></h3>
-              <div className="mt-1.5 sm:mt-2 flex items-center gap-1 text-slate-400 text-[10px] sm:text-xs">
-                <span className="material-symbols-outlined text-[12px] sm:text-[14px]">receipt_long</span>
-                <span>{refundCount} transaction(s)</span>
-              </div>
+              <p className="mt-2 text-sm font-semibold text-white">{refunds ? formatMinor(refunds.USD, 'USD') : 'Indisponible'}</p>
+              <p className="mt-1 text-xs text-slate-400">Stripe rapproché · HTG non couvert</p>
             </div>
             <div className="absolute -right-3 -bottom-3 opacity-[0.03] text-red-400">
               <span className="material-symbols-outlined text-[60px] sm:text-[72px] md:text-[96px]">currency_exchange</span>
@@ -214,7 +180,7 @@ export default async function PaymentsPage({
                     </td>
                     {/* Montant */}
                     <td className="py-3 sm:py-3.5 px-4 sm:px-5">
-                      <div className={`font-bold text-xs sm:text-sm ${payment.status === 'succeeded' ? 'text-green-400' : 'text-white'}`}>+{Number(payment.net_amount || payment.amount).toLocaleString('fr-FR')} <span className="text-[10px] sm:text-xs text-slate-500">{payment.currency}</span></div>
+                      <div className={`font-bold text-xs sm:text-sm ${payment.status === 'succeeded' ? 'text-green-400' : 'text-white'}`}>{payment.net_amount == null ? 'Net indisponible' : `${Number(payment.net_amount).toLocaleString('fr-FR')} ${payment.currency ?? 'Devise inconnue'}`}</div>
                       <div className="text-slate-500 text-[10px] sm:text-[11px] mt-0.5">Brut: {Number(payment.amount || 0).toLocaleString('fr-FR')}</div>
                     </td>
                     {/* Statut */}

@@ -15,7 +15,7 @@ const METHODS: Array<{
 }> = [
   { id: 'moncash', name: 'MonCash', description: 'Paiements mobiles en gourdes', icon: Smartphone },
   { id: 'natcash', name: 'NatCash', description: 'Paiements mobiles en gourdes', icon: Smartphone },
-  { id: 'card', name: 'Carte bancaire', description: 'Cartes de débit et de crédit', icon: CreditCard },
+  { id: 'card', name: 'Cartes de débit et de crédit', description: 'Paiement par carte bancaire', icon: CreditCard },
   { id: 'paypal', name: 'PayPal', description: 'Paiements depuis un compte PayPal', icon: Landmark },
   { id: 'apple_pay', name: 'Apple Pay', description: 'Paiement rapide sur appareils compatibles', icon: WalletCards },
   { id: 'google_pay', name: 'Google Pay', description: 'Paiement rapide sur appareils compatibles', icon: WalletCards },
@@ -70,7 +70,7 @@ export function PaymentMethodsSettings({ initialState }: { initialState: Merchan
           const checked = pending ? state.configured[method.id] : state.enabled[method.id];
           const updating = isUpdating && pendingMethod === method.id;
           return (
-            <div key={method.id} className="flex min-h-20 items-center gap-3 px-5 py-4 sm:px-6">
+            <div key={method.id} className="grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-6">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#0F1626] text-slate-300">
                 <Icon className="h-5 w-5" />
               </div>
@@ -86,9 +86,11 @@ export function PaymentMethodsSettings({ initialState }: { initialState: Merchan
                 aria-label={`${checked ? 'Désactiver' : 'Activer'} ${method.name}`}
                 disabled={(!eligible && !pending) || updating}
                 onCheckedChange={() => void toggle(method.id)}
-                className="group relative h-6 w-11 shrink-0 rounded-full border border-white/10 bg-slate-700 p-0.5 outline-none transition-colors duration-150 data-[state=checked]:border-emerald-400/40 data-[state=checked]:bg-emerald-500 focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111C2C] disabled:cursor-not-allowed disabled:opacity-40"
+                className="group grid size-11 shrink-0 place-items-center rounded-lg focus-visible:ring-2 focus-visible:ring-orange-400 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Switch.Thumb className="block h-[18px] w-[18px] rounded-full bg-white shadow-sm transition-transform duration-150 will-change-transform data-[state=checked]:translate-x-5" />
+                <span aria-hidden="true" className="relative block h-6 w-11 rounded-full border border-white/10 bg-slate-700 transition-colors group-data-[state=checked]:border-emerald-400/40 group-data-[state=checked]:bg-emerald-500">
+                  <Switch.Thumb className="absolute left-0.5 top-0.5 block size-[18px] rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-5" />
+                </span>
               </Switch.Root>
             </div>
           );

@@ -38,7 +38,8 @@ const SIDEBAR_SECTIONS: Array<{ title: string; links: SidebarLink[] }> = [
   {
     title: "Développeurs",
     links: [
-      { href: "/developers", icon: Blocks, label: "Intégration", requiresKyc: true },
+      { href: "/dashboard/developers", icon: Blocks, label: "Intégration", requiresKyc: true },
+      { href: "/dashboard/developers/widgets", icon: WalletCards, label: "Widgets de paiement", requiresKyc: true },
       { href: "/api-keys", icon: KeyRound, label: "Clés API", requiresKyc: true },
       { href: "/webhooks", icon: Webhook, label: "Webhooks", requiresKyc: true },
       { href: "https://docs.kobara.app/docs/quickstart", icon: BookOpen, label: "Documentation", external: true },
@@ -48,7 +49,11 @@ const SIDEBAR_SECTIONS: Array<{ title: string; links: SidebarLink[] }> = [
 
 function isLinkActive(pathname: string | null, link: SidebarLink) {
   if (link.exact) return pathname === link.href;
-  return pathname?.startsWith(link.href) ?? false;
+  const normalize = (path: string) => path.startsWith('/dashboard/') ? path.slice('/dashboard'.length) : path;
+  const current = normalize(pathname ?? '');
+  const destination = normalize(link.href);
+  if (destination === '/developers' && (current === '/developers/widgets' || current.startsWith('/developers/widgets/'))) return false;
+  return current === destination || current.startsWith(destination + '/');
 }
 
 export function DesktopSidebar({ userRole = "owner", kycApproved = false, shopifyHidden = false }: { userRole?: string; kycApproved?: boolean; shopifyHidden?: boolean }) {
@@ -170,7 +175,10 @@ function SidebarContent({ pathname, onClose, userRole, kycApproved, shopifyHidde
                       className={clsx("group flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors duration-150", active ? "bg-orange-500/12 text-white" : "text-slate-400 hover:bg-white/5 hover:text-slate-100")}
                     >
                       <Icon className={clsx("h-[18px] w-[18px] shrink-0", active ? "text-orange-400" : "text-slate-500 group-hover:text-slate-300")} />
-                      <span>{link.label}</span>
+                      {link.href === '/dashboard' ? <>
+                        <span className="lg:hidden">Accueil</span>
+                        <span className="hidden lg:inline">{link.label}</span>
+                      </> : <span>{link.label}</span>}
                       {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-orange-400" aria-hidden="true" />}
                     </Link>
                   );

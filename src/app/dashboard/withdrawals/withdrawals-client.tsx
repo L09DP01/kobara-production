@@ -1,6 +1,7 @@
 'use client'
 
 import { ModalFrame } from '@/components/ui/modal-frame';
+import { CreditCard, Hourglass, QrCode, TrendingDown, WalletCards } from 'lucide-react';
 
 import { useEffect, useState } from 'react';
 import { requestWithdrawal, sendWithdrawalOtpAction } from './actions';
@@ -211,24 +212,24 @@ export function WithdrawalsClient({
   return (
     <div className="max-w-[1080px] w-full mx-auto space-y-6 pb-12">
       {/* Page Header */}
-      <div className="flex justify-between items-center">
-        <div>
+      <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold text-white tracking-tight">Retraits & Solde</h1>
           <p className="text-sm text-slate-400 mt-1">Dashboard : 50 000 HTG par jour, renouvelés à minuit en Haïti. Chaque retrait est plafonné à 75 000 HTG ou son équivalent USD ; aucun plafond journalier commercial sur l’API.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <button
             onClick={() => setIsQrModalOpen(true)}
-            className="bg-white/10 text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-white/20 transition-colors shadow-sm flex items-center gap-2 border border-white/10"
+            className="flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 bg-white/10 px-2 text-xs font-bold text-white hover:bg-white/20 sm:px-4 sm:text-sm"
           >
-            <span className="material-symbols-outlined text-[20px]">qr_code</span>
+            <QrCode size={18} aria-hidden="true" />
             Mon QR Code
           </button>
           <button
             onClick={() => { setAccountCurrency('HTG'); setMethod('MonCash'); setIsModalOpen(true); }}
-            className="bg-orange-500 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-orange-600 transition-colors shadow-sm flex items-center gap-2"
+            className="flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-orange-500 px-2 text-xs font-bold text-white hover:bg-orange-600 sm:px-4 sm:text-sm"
           >
-            <span className="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+            <WalletCards size={18} aria-hidden="true" />
             Initier un Retrait
           </button>
         </div>
@@ -253,7 +254,7 @@ export function WithdrawalsClient({
               </h2>
               <p className="mt-2 text-xs font-semibold text-emerald-400">{formatWithdrawalAmount(activeHtgBalance, 'HTG')} disponibles au retrait</p>
             </div>
-            <span className="material-symbols-outlined rounded-lg bg-orange-500/10 p-2.5 text-orange-400">account_balance_wallet</span>
+            <span className="shrink-0 rounded-lg bg-orange-500/10 p-2.5 text-orange-400"><WalletCards size={20} aria-hidden="true" /></span>
           </div>
           <div className="mt-6 flex flex-wrap gap-2">
             <button disabled={activeHtgBalance <= 0} onClick={() => { setAccountCurrency('HTG'); setMethod('MonCash'); setReceiver(savedMoncashNumber); setIsModalOpen(true); }} className="min-h-10 rounded-lg bg-orange-500 px-4 text-sm font-bold text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-40">Utiliser ce compte</button>
@@ -270,7 +271,7 @@ export function WithdrawalsClient({
               </h2>
               <p className="mt-2 text-xs text-slate-500">Carte, PayPal, Apple Pay, Google Pay</p>
             </div>
-            <span className="material-symbols-outlined rounded-lg bg-blue-500/10 p-2.5 text-blue-400">payments</span>
+            <span className="shrink-0 rounded-lg bg-blue-500/10 p-2.5 text-blue-400"><CreditCard size={20} aria-hidden="true" /></span>
           </div>
           <div className="mt-6">
             <button onClick={() => { setAccountCurrency('USD'); setMethod('PayPal'); setReceiver(''); setIsModalOpen(true); }} disabled={activeUsdBalance <= 0} className="min-h-10 rounded-lg bg-blue-500 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-40">Utiliser ce compte</button>
@@ -283,7 +284,7 @@ export function WithdrawalsClient({
       <div className={`grid grid-cols-1 gap-4 ${usdAccountActive ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
         <div className="bg-white/5 rounded-3xl border border-white/10 p-5 shadow-sm flex items-center gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300">
           <div className="w-12 h-12 rounded-2xl bg-orange-500/20 flex items-center justify-center">
-            <span className="material-symbols-outlined text-[24px] text-orange-400">hourglass_empty</span>
+            <Hourglass size={22} className="text-orange-400" aria-hidden="true" />
           </div>
           <div>
             <p className="text-xs text-slate-400 font-bold uppercase tracking-wider mb-1">Solde en attente (Paiements)</p>
@@ -292,7 +293,7 @@ export function WithdrawalsClient({
         </div>
         <div className="bg-white/5 rounded-3xl border border-white/10 p-5 shadow-sm flex items-center gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300">
           <div className="w-12 h-12 rounded-2xl bg-green-500/20 flex items-center justify-center">
-            <span className="material-symbols-outlined text-[24px] text-green-400">trending_down</span>
+            <TrendingDown size={22} className="text-green-400" aria-hidden="true" />
           </div>
           <div>
             <p className="text-xs text-slate-400 font-bold uppercase tracking-wider mb-1">Total Retiré</p>
@@ -301,7 +302,7 @@ export function WithdrawalsClient({
         </div>
         {usdAccountActive && <div className="flex items-center gap-4 rounded-lg border border-white/10 bg-white/5 p-5 shadow-sm">
           <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-500/10">
-            <span className="material-symbols-outlined text-[24px] text-blue-400">trending_down</span>
+            <TrendingDown size={22} className="text-blue-400" aria-hidden="true" />
           </div>
           <div>
             <p className="mb-1 text-xs font-bold uppercase text-slate-400">Total retiré USD</p>
@@ -545,7 +546,7 @@ export function WithdrawalsClient({
 
       {/* Withdrawal History */}
       <div>
-        <div className="flex justify-between items-center mb-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold text-white">Historique des Retraits</h3>
           <select
             value={filterStatus}

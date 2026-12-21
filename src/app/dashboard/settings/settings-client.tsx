@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ProfileSettings } from './components/ProfileSettings';
 import { SecuritySettings } from './components/SecuritySettings';
@@ -18,6 +18,16 @@ export function SettingsClient({ user, merchant, settings, members, paymentMetho
   const requestedTab = validTabs.includes(initialTab as Tab) ? initialTab as Tab : 'profile';
   const restrictedTab = (!kycApproved && !['profile', 'security', 'notifications'].includes(requestedTab)) || (userRole !== 'owner' && ['paymentMethods', 'payouts', 'security'].includes(requestedTab));
   const [activeTab, setActiveTab] = useState<Tab>(restrictedTab ? 'profile' : requestedTab);
+  const navigation = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navigation.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!nav || !active) return;
+    const bounds = nav.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    if (item.left < bounds.left) nav.scrollLeft += item.left - bounds.left;
+    if (item.right > bounds.right) nav.scrollLeft += item.right - bounds.right;
+  }, [activeTab]);
   useEffect(() => {
     setActiveTab(restrictedTab ? 'profile' : requestedTab);
   }, [requestedTab, restrictedTab]);
@@ -34,12 +44,12 @@ export function SettingsClient({ user, merchant, settings, members, paymentMetho
   const visibleTabs = tabs.filter(t => t.id === 'profile' || (['notifications', 'security'].includes(t.id) && userRole === 'owner') || (kycApproved && (!t.ownerOnly || userRole === 'owner')));
 
   return (
-    <div className="max-w-7xl mx-auto w-full space-y-8 pb-16 animate-in fade-in duration-300">
+    <div className="max-w-7xl mx-auto w-full min-w-0 space-y-8 pb-16 animate-in fade-in duration-300">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#1E2A38]">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-[#FF4A1C]/10 border border-[#FF4A1C]/20 flex items-center justify-center text-[#FF4A1C] shadow-[0_0_20px_rgba(255,74,28,0.15)]">
+          <div className="w-14 h-14 shrink-0 rounded-2xl bg-[#FF4A1C]/10 border border-[#FF4A1C]/20 flex items-center justify-center text-[#FF4A1C] shadow-[0_0_20px_rgba(255,74,28,0.15)]">
             <SettingsIcon className="w-7 h-7" />
           </div>
           <div>
@@ -66,70 +76,32 @@ export function SettingsClient({ user, merchant, settings, members, paymentMetho
         </div>
       </div>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        
-        {/* Navigation Sidebar (Desktop + Horizontal Scroll Mobile) */}
-        <div className="lg:col-span-4 xl:col-span-3">
-          
-          {/* Mobile Horizontal Tabs */}
-          <div className="flex lg:hidden overflow-x-auto gap-2 pb-2 scrollbar-none">
+      <div className="min-w-0 space-y-6">
+          <nav ref={navigation} aria-label="Sections des paramètres" className="flex min-w-0 max-w-full flex-row flex-nowrap gap-2 overflow-x-auto overscroll-x-contain p-1 pb-2">
             {visibleTabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id as Tab)}
-                  className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl font-bold text-xs whitespace-nowrap transition-all border ${
+                  type="button"
+                  aria-current={isActive ? 'true' : undefined}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex h-11 w-max flex-none items-center gap-2.5 whitespace-nowrap rounded-lg border px-4 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400 ${
                     isActive
                       ? 'bg-[#FF4A1C] text-white border-[#FF4A1C] shadow-[0_0_15px_rgba(255,74,28,0.3)]'
                       : 'bg-[#07111F] text-slate-400 border-[#1E2A38] hover:text-white hover:border-slate-700'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4 shrink-0" />
                   <span>{tab.label}</span>
                 </button>
               );
             })}
-          </div>
-
-          {/* Desktop Vertical Sidebar Tabs */}
-          <nav className="hidden lg:flex flex-col gap-2 bg-[#07111F] border border-[#1E2A38] rounded-3xl p-3 shadow-xl">
-            {visibleTabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as Tab)}
-                  className={`w-full text-left p-3.5 rounded-2xl flex items-center gap-3.5 transition-all duration-200 group relative border ${
-                    isActive 
-                      ? 'bg-gradient-to-r from-[#FF4A1C]/15 to-[#FF4A1C]/5 border-[#FF4A1C]/40 text-white shadow-[0_0_20px_rgba(255,74,28,0.1)]' 
-                      : 'border-transparent text-slate-400 hover:bg-white/5 hover:text-white'
-                  }`}
-                >
-                  <div className={`p-2 rounded-xl transition-colors ${
-                    isActive ? 'bg-[#FF4A1C] text-white shadow-[0_0_10px_rgba(255,74,28,0.4)]' : 'bg-[#0F1626] text-slate-400 group-hover:text-white'
-                  }`}>
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <span className="text-sm font-bold block truncate">{tab.label}</span>
-                    <span className="text-[11px] text-slate-500 font-medium block truncate">{tab.desc}</span>
-                  </div>
-
-                  {isActive && (
-                    <div className="w-1.5 h-6 bg-[#FF4A1C] rounded-full shadow-[0_0_8px_#FF4A1C]" />
-                  )}
-                </button>
-              );
-            })}
           </nav>
-        </div>
 
         {/* Main Component Area */}
-        <div className="lg:col-span-8 xl:col-span-9 space-y-6">
+        <div className="min-w-0 space-y-6">
           {activeTab === 'profile' && <ProfileSettings user={user} merchant={merchant} />}
           {activeTab === 'paymentMethods' && <PaymentMethodsSettings initialState={paymentMethods} />}
           {activeTab === 'payouts' && <PayoutSettings settings={settings} />}

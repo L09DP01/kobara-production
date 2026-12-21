@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link';
+import { WalletCards } from 'lucide-react';
 import { kobaraSdks } from '@/config/sdks';
 import { docsLinks } from '@/config/docs-links';
 
@@ -276,7 +277,10 @@ export function DevelopersClient({
             Intégrez Kobara dans votre site, app ou boutique avec vos clés API Production.
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/dashboard/developers/widgets" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-orange-500/50 px-3 text-sm font-bold text-orange-300 hover:bg-orange-500/10 focus-visible:outline focus-visible:outline-orange-400">
+            <WalletCards size={17} className="shrink-0" aria-hidden="true" /> Widgets de paiement
+          </Link>
           <Link href={docsLinks.quickstart} className="bg-orange-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:opacity-90 transition-opacity shadow-sm flex items-center gap-2">
             <span className="material-symbols-outlined text-[18px]">menu_book</span>
             Voir la documentation

@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getMerchantSubscriptionEntitlement } from '@/lib/server/plans';
 import { PayPalService } from '@/lib/server/payments/paypal';
 import { getMerchantFundsAvailability } from '@/lib/server/withdrawals/funds-availability';
+import { minorUnits, sumConfirmed, type FinancePayment } from '@/lib/dashboard-finance';
 
 export async function GET(req: NextRequest) {
   try {
@@ -60,17 +61,25 @@ export async function GET(req: NextRequest) {
       .limit(10);
 
     // 4. Aggregate Stats (All time for total collected & rates, like Web App)
-    const { data: allPayments } = await supabaseAdmin
-      .from('payments')
-      .select('amount, net_amount, status, created_at')
-      .eq('merchant_id', merchant.id)
-      .eq('environment', environment);
-
-    let totalEncaisse = 0; // All time
+    const allPayments: FinancePayment[] = [];
+    const size = 500;
+    for (let offset = 0; ; offset += size) {
+      const { data, error } = await supabaseAdmin.from('payments')
+        .select('id,amount,net_amount,currency,environment,status,created_at,paid_at')
+        .eq('merchant_id', merchant.id).eq('environment', environment)
+        .order('id').range(offset, offset + size - 1);
+      if (error || !data) return NextResponse.json({ error: 'Statistiques indisponibles.', code: 'DASHBOARD_STATS_UNAVAILABLE' }, { status: 503 });
+      allPayments.push(...data);
+      if (data.length < size) break;
+    }
+    const collected = sumConfirmed(allPayments, environment, 'net');
+    if (!collected) return NextResponse.json({ error: 'Statistiques indisponibles.', code: 'DASHBOARD_STATS_UNAVAILABLE' }, { status: 503 });
+    const totalEncaisse = collected.HTG / 100;
     let successCount = 0;
     let failedCount = 0;
     let pendingCount = 0;
-    let pendingAmount = 0;
+    const pendingAmounts = { HTG: 0, USD: 0 };
+    let pendingAvailable = true;
 
     // Monthly data for growth
     const now = new Date();
@@ -87,15 +96,18 @@ export async function GET(req: NextRequest) {
 
     if (allPayments) {
       allPayments.forEach(p => {
-        const amt = Number(p.net_amount || p.amount || 0);
+        // Existing clients interpret the legacy scalar fields as HTG.
+        const amt = p.currency === 'HTG' ? minorUnits(p.net_amount ?? p.amount) ?? 0 : 0;
         const pTime = new Date(p.created_at).getTime();
 
         // ALL TIME STATS
-        if (p.status === 'succeeded') {
-          totalEncaisse += amt;
+        if (p.status === 'succeeded' || p.status === 'completed') {
           successCount++;
         } else if (p.status === 'pending') {
-          pendingAmount += amt;
+          const pending = minorUnits(p.net_amount ?? p.amount);
+          if (pending === null || (p.currency !== 'HTG' && p.currency !== 'USD')) pendingAvailable = false;
+          else if (!Number.isSafeInteger(pendingAmounts[p.currency] + pending)) pendingAvailable = false;
+          else pendingAmounts[p.currency] += pending;
           pendingCount++;
         } else if (p.status === 'failed') {
           failedCount++;
@@ -152,7 +164,7 @@ export async function GET(req: NextRequest) {
       total_collected: totalEncaisse,
       success_rate: successRate,
       failed_rate: failedRate,
-      pending_amount: pendingAmount
+      pending_count: pendingCount
     });
     console.log(`[Mobile Dashboard] Found ${recentPayments?.length || 0} recent payments`);
     // ------------------
@@ -188,7 +200,9 @@ export async function GET(req: NextRequest) {
           active: usdAccount.isActive,
           status: usdAccount.status,
         },
-        pending_amount: pendingAmount,
+        pending_amount: pendingAvailable ? pendingAmounts.HTG / 100 : null,
+        pending_amount_by_currency: pendingAvailable ? { HTG: pendingAmounts.HTG / 100, USD: pendingAmounts.USD / 100 } : null,
+        total_collected_by_currency: { HTG: collected.HTG / 100, USD: collected.USD / 100 },
         success_rate: successRate,
         success_rate_growth: successRateGrowth,
         failed_rate: failedRate,

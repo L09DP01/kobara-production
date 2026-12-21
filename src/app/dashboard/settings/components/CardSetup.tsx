@@ -75,14 +75,14 @@ export function CardSetup(){
       <button className={btn} disabled={!valid||busy}>Envoyer ma demande</button>
     </form>:s.status==='pending'&&s.connect?<button type="button" disabled={busy} className={btn} onClick={()=>run('connect')}>Connecter ou vérifier Stripe</button>:<p>{s.status==='approved'?'Demande approuvée':s.status==='pending'?'En attente de validation':'Paiements suspendus'}</p>}
     {error&&<p role="alert">{error}</p>}
-    {!!s.origins.length&&<div><h4 className="font-semibold">Domaines déclarés</h4><ul>{s.origins.map((origin:string)=><li key={origin}>{origin}</li>)}</ul></div>}
-    {s.status==='approved'&&<form className="grid gap-2" onSubmit={e=>{
+    {!!s.origins.length&&<div><h4 className="font-semibold">Domaines déclarés</h4><ul>{s.origins.map((origin:string)=><li key={origin} className="[overflow-wrap:anywhere]">{origin}</li>)}</ul></div>}
+    {s.status==='approved'&&<form className="grid min-w-0 gap-2" onSubmit={e=>{
       e.preventDefault();void run('domains',{domains:new FormData(e.currentTarget).get('domains')})
     }}>
       <label htmlFor="card-checkout-domains">Modifier les domaines autorisés</label>
-      <textarea id="card-checkout-domains" name="domains" required maxLength={3000} defaultValue={s.origins.join('\n')} className="rounded border bg-transparent p-2"/>
+      <textarea id="card-checkout-domains" name="domains" required maxLength={3000} defaultValue={s.origins.join('\n')} className="w-full min-w-0 scroll-mt-24 rounded border bg-transparent p-2"/>
       <p className="text-xs text-slate-400">La modification soumet à nouveau la configuration carte à validation.</p>
-      <button className={btn} disabled={busy}>Demander la validation des domaines</button>
+      <button className={btn+' min-h-11 scroll-mt-24 whitespace-normal text-center leading-snug'} disabled={busy}>Demander la validation des domaines</button>
     </form>}
   </div>
 }

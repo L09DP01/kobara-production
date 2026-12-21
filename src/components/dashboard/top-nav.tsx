@@ -116,9 +116,9 @@ export default function TopNav({ onToggleSidebar, sidebarOpen = false, merchant,
   return (
     <>
     <a href="#dashboard-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-white focus:px-4 focus:py-3 focus:text-slate-950">Aller au contenu</a>
-    <header data-navigation-material className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#223047] bg-[#07101D]/90 px-4 text-white backdrop-blur-xl transition-colors duration-200 sm:px-6 lg:px-8">
+    <header data-navigation-material className="sticky top-0 z-30 flex min-h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between gap-1 border-b border-[#223047] bg-[#07101D]/90 px-2 pt-[env(safe-area-inset-top)] text-white backdrop-blur-xl transition-colors duration-200 min-[360px]:px-4 sm:px-6 lg:px-8">
       {/* Left: Greeting / Search */}
-      <div className="flex min-w-0 items-center gap-2 md:gap-6">
+      <div className="flex min-w-0 items-center gap-1 min-[360px]:gap-2 md:gap-6">
         {/* Mobile menu toggle */}
         <button 
           id="dashboard-menu-trigger"
@@ -147,7 +147,7 @@ export default function TopNav({ onToggleSidebar, sidebarOpen = false, merchant,
       </div>
       
       {/* Right: Actions */}
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex min-w-0 items-center gap-1 min-[360px]:gap-2 sm:gap-3">
         <div className="relative flex items-center gap-1 sm:gap-2">
           {referralSummary && userRole === 'owner' && (
             <button

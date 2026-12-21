@@ -5,23 +5,29 @@ import { createUsdAccountAction } from '@/app/dashboard/usd-account-actions';
 import { Plus, CreditCard, AlertTriangle, CheckCircle2, Loader2, ArrowUpRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { formatMinor, minorUnits } from '@/lib/dashboard-finance';
 
 interface UsdAccountSectionProps {
   isEligible: boolean;
   hasUsdAccount: boolean;
-  availableBalanceUsd: number;
+  availableBalanceUsd: number | null;
+  withdrawableBalanceUsd: number | null;
+  canWithdraw: boolean;
 }
 
 export default function UsdAccountSection({
   isEligible,
   hasUsdAccount: initialHasUsd,
-  availableBalanceUsd: initialBalanceUsd,
+  availableBalanceUsd,
+  withdrawableBalanceUsd,
+  canWithdraw,
 }: UsdAccountSectionProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [hasUsdAccount, setHasUsdAccount] = useState(initialHasUsd);
-  const [balanceUsd] = useState(initialBalanceUsd);
+  const gross = minorUnits(availableBalanceUsd);
+  const withdrawable = minorUnits(withdrawableBalanceUsd);
   const router = useRouter();
 
   const handleCreateAccount = async () => {
@@ -51,9 +57,9 @@ export default function UsdAccountSection({
   // Cas 2 : Éligible mais compte USD non encore créé -> Carte d'invitation avec bouton '+'
   if (isEligible && !hasUsdAccount) {
     return (
-      <div className="flex min-h-40 flex-col justify-between gap-4 rounded-lg border border-[#27364B] bg-[#111C2C] p-5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] transition-colors duration-150 hover:border-[#34465F]">
+      <div className="min-w-0 space-y-2 rounded-lg border border-[#27364B] bg-[#111C2C] p-3 transition-colors hover:border-[#34465F] sm:p-4">
         <div className="flex justify-between items-start">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
             <span className="text-sm text-slate-400 font-bold">Compte USD</span>
             <span className="bg-blue-500/20 text-blue-400 text-[10px] font-bold px-2 py-0.5 rounded">
               Disponible
@@ -102,9 +108,9 @@ export default function UsdAccountSection({
   // Cas 3 : Compte USD créé mais PayPal a été suspendu -> Carte Grisée avec alerte
   if (!isEligible && hasUsdAccount) {
     return (
-      <div className="flex min-h-40 flex-col justify-between gap-4 rounded-lg border border-red-500/25 bg-[#111C2C] p-5 opacity-80 shadow-[0_12px_32px_rgba(0,0,0,0.12)] transition-opacity duration-150 hover:opacity-100">
+      <div className="min-w-0 space-y-2 rounded-lg border border-red-500/25 bg-[#111C2C] p-3 sm:p-4">
         <div className="flex justify-between items-start">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
             <span className="text-sm text-slate-400 font-bold">Solde USD ($)</span>
             <span className="bg-red-500/20 text-red-400 text-[10px] font-bold px-2 py-0.5 rounded">
               Suspendu
@@ -136,26 +142,26 @@ export default function UsdAccountSection({
 
   // Cas 4 : Compte USD actif et éligible -> Carte de Solde USD complète parfaitement harmonisée
   return (
-    <div className="flex min-h-40 flex-col justify-between gap-4 rounded-lg border border-[#27364B] bg-[#111C2C] p-5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] transition-colors duration-150 hover:border-[#34465F]">
-      <div className="flex justify-between items-start">
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-slate-400 font-bold">Solde USD ($)</span>
-          <span className="bg-blue-500/20 text-blue-400 text-[10px] font-bold px-2 py-0.5 rounded">
+    <div className="min-w-0 space-y-2 rounded-lg border border-[#27364B] bg-[#111C2C] p-3 transition-colors hover:border-[#34465F] sm:p-4">
+      <div className="flex flex-col items-start gap-1 sm:flex-row sm:justify-between">
+        <div className="order-last flex min-w-0 flex-wrap items-center gap-1 sm:order-none">
+          <span className="text-sm text-slate-400 font-bold">Solde USD</span>
+          <span className="hidden rounded bg-blue-500/20 px-2 py-0.5 text-[10px] font-bold text-blue-400 sm:inline">
             International
           </span>
         </div>
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/12 text-blue-400">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/12 text-blue-400 sm:h-9 sm:w-9">
           <CreditCard className="w-5 h-5" />
         </div>
       </div>
 
       <div>
-        <h3 className="text-2xl font-bold text-white">
-          ${balanceUsd.toFixed(2)} <span className="text-xs font-medium text-slate-500">USD</span>
+        <h3 className="break-words text-lg font-bold tabular-nums text-white sm:text-xl">
+          {gross === null ? 'Indisponible' : formatMinor(gross, 'USD')}
         </h3>
         <div className="flex items-center gap-2 mt-1">
           <span className="text-[11px] text-slate-500 font-medium">
-            Solde des paiements internationaux confirmés
+            {withdrawable === null ? 'Disponibilité non vérifiée' : `${formatMinor(withdrawable, 'USD')} retirable`}
           </span>
         </div>
 
@@ -167,14 +173,14 @@ export default function UsdAccountSection({
         )}
       </div>
 
-      <div className="pt-2 border-t border-white/5 flex items-center justify-between">
+      {canWithdraw && withdrawable !== null && withdrawable > 0 && <div className="pt-2 border-t border-white/5 flex items-center justify-between">
         <Link
           href="/dashboard/withdrawals"
           className="text-xs text-orange-400 hover:text-orange-300 font-bold flex items-center gap-1 transition-colors"
         >
           Retirer en USD <ArrowUpRight className="w-3 h-3" />
         </Link>
-      </div>
+      </div>}
     </div>
   );
 }
