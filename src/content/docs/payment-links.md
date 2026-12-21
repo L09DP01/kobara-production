@@ -12,7 +12,7 @@ Les liens conviennent notamment aux ventes par WhatsApp, aux factures, aux dons 
 
 La version publique v1 n'expose pas encore de route `/v1/payment-links`. Ne construisez donc pas d'appel SDK ou cURL vers ce chemin: il répondrait `404`.
 
-Les SDK officiels actuels couvrent les deux opérations publiques disponibles:
+Les opérations historiques de création couvertes par les SDK serveur sont :
 
 ```http
 POST https://api.kobara.app/v1/payments
@@ -20,4 +20,6 @@ POST https://api.kobara.app/v1/withdrawals
 ```
 
 La création, la désactivation et le suivi des liens de paiement restent disponibles dans le dashboard Kobara.
+
+Pour générer un checkout à partir de votre serveur, créez une demande via le [checkout unifié](/docs/hosted-checkout). Ce n’est pas la création d’un lien de paiement réutilisable du dashboard.
 

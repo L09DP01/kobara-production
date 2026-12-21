@@ -19,6 +19,13 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   const resolvedParams = await props.params;
   const titleMap: Record<string, string> = {
     quickstart: 'Démarrage rapide de l’API Kobara',
+    'hosted-checkout': 'Checkout hébergé unifié Kobara',
+    'direct-card': 'Intégrer le widget carte Kobara',
+    'custom-payment-button': 'Bouton de paiement carte personnalisé',
+    'payment-availability': 'Disponibilité des moyens de paiement et des portefeuilles',
+    paypal: 'Accepter PayPal avec Kobara',
+    'payment-environments': 'Sandbox, production et frais carte Kobara',
+    'payment-sdk': 'SDK navigateur et modale de paiement Kobara',
     'moncash-api': 'API MonCash en Haïti : accepter des paiements avec Kobara',
     'natcash-api': 'API NatCash en Haïti : accepter des paiements avec Kobara',
     'authentication': 'Authentification API MonCash et API NatCash',

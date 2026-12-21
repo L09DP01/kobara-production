@@ -25,7 +25,7 @@ Toutes les requêtes adressées à Kobara nécessitent une authentification.
 
 1. Connectez-vous à votre [Dashboard](https://dashboard.kobara.app).
 2. Dans le menu de gauche, allez dans **Développeurs > API Keys**.
-3. Créez une `Secret API Key Live` (`kbr_sk_live_...`) et conservez-la uniquement sur votre serveur. L'API Production n'accepte ni clé publique ni clé Sandbox.
+3. Créez une `Secret API Key Live` (`kbr_sk_live_...`) et conservez-la uniquement sur votre serveur. Le POST historique de création n'accepte ni clé publique ni clé Sandbox ; les exceptions sont décrites dans [Sandbox et production](/docs/payment-environments).
 
 ---
 

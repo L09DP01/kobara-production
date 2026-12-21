@@ -12,7 +12,10 @@ Les endpoints disponibles sont:
 
 ```http
 POST /v1/payments
+GET /v1/payments
+GET /v1/payments/{paymentId}
 POST /v1/withdrawals
+POST /v1/checkout/sessions
 ```
 
 ## En-têtes requis
@@ -27,7 +30,7 @@ Idempotency-Key: identifiant-unique-de-la-demande
 
 ## Restrictions Production
 
-L'API `api.kobara.app` refuse:
+La création historique Live refuse :
 
 * les clés publiques `kbr_pk_...`;
 * les clés Sandbox `kbr_sk_test_...`;
@@ -35,6 +38,8 @@ L'API `api.kobara.app` refuse:
 * les comptes sans KYC approuvé ou suspendus.
 
 Les SDK officiels JavaScript/TypeScript, Node.js, Python et PHP utilisent tous une Secret API Key. Aucun de ces SDK ne doit être exécuté dans un navigateur ou une application mobile.
+
+Le [SDK navigateur](/docs/payment-sdk) est une distribution distincte : il utilise seulement un jeton temporaire de session lié à l’origine autorisée. La lecture unitaire et la création de sessions acceptent une clé secrète Test pour les paiements du même environnement.
 
 ## Exemple cURL
 

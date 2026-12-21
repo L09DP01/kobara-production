@@ -12,7 +12,7 @@ Les domaines du widget ne se configurent pas dans un autre formulaire : ils prov
 
 ## Session serveur
 
-Configurez `CHECKOUT_SESSION_SECRET` côté Kobara, avec un secret aléatoire indépendant de 32 caractères au minimum. Il ne doit jamais être fourni aux marchands ni au navigateur. Appliquez les migrations de sessions, domaines et widgets avant d’utiliser ces endpoints.
+Le marchand utilise sa clé secrète Kobara côté serveur et l’origine HTTPS approuvée de sa boutique. Aucune clé Stripe, ni installation de Stripe.js par le marchand, n’est nécessaire.
 
 `POST /v1/checkout/sessions` accepte actuellement un **payment_id existant**, pas un montant. Voici le corps du contrat :
 
@@ -78,7 +78,7 @@ Les liens de paiement et le widget SDK proposent jusqu'à quatre catégories : *
 
 Pour un checkout personnalisé, `paymentMethods.list()` renvoie une entrée `card` dont `options` indique les options disponibles (`card`, `apple_pay`, `google_pay`). Appelez `kobara.payments.start({ method: 'card' })` pour ouvrir la même modale Kobara que sur un lien de paiement, y compris lorsque seul un portefeuille est disponible. La catégorie `card` ne donne pas accès à une option désactivée : chaque option est vérifiée côté serveur. PayPal, MonCash et NatCash conservent leurs redirections existantes.
 
-Le widget est personnalisable, pas la modale Kobara. Les portefeuilles éligibles apparaissent dans la modale, au-dessus du formulaire Stripe si la saisie de carte est autorisée. Fermer la modale ne confirme rien. Après authorization, Kobara vérifie le statut côté serveur ; un paiement encore en cours reste en attente et ne doit pas déclencher la livraison.
+Le widget est personnalisable, pas la modale Kobara. Les portefeuilles éligibles apparaissent dans la modale, au-dessus du formulaire sécurisé si la saisie de carte est autorisée. Fermer la modale ne confirme rien. Après autorisation, Kobara vérifie le statut côté serveur ; un paiement encore en cours reste en attente et ne doit pas déclencher la livraison.
 
 Le contenu du modal est servi dans une iframe Kobara. Le marchand ne peut pas lui transmettre de couleurs, de police, de HTML, de JavaScript ou de formulaire carte personnalisé. La personnalisation du widget ne s’applique jamais au modal. Les champs sensibles sont des Stripe Elements. Le montant débité et sa conversion éventuelle sont obtenus du serveur et affichés avant confirmation.
 

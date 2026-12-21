@@ -21,7 +21,7 @@ Elle est requise par tous les SDK officiels actuels et doit rester côté serveu
 
 ## Clés Sandbox
 
-Les clés `kbr_sk_test_...` appartiennent au Sandbox et ne sont pas acceptées par `api.kobara.app`. Utilisez-les uniquement avec l'environnement Test indiqué dans votre dashboard Sandbox.
+Les clés `kbr_sk_test_...` appartiennent au Sandbox. La lecture unitaire et la création de sessions les acceptent pour les paiements Test. La création historique `POST /v1/payments` est réservée aux clés Live. Consultez [Sandbox et production](/docs/payment-environments).
 
 ## Clés publiques
 

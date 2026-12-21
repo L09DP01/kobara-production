@@ -16,7 +16,13 @@ Toutes les transactions créées via cette API sont enregistrées dans la table 
 
 ---
 
-## Widget de paiement
+## Choisir le parcours
+
+- [Checkout hébergé unifié](/docs/hosted-checkout) : `provider: "kobara"` puis navigation vers `data.checkout_url`.
+- [Widget carte intégré](/docs/direct-card) ou [bouton personnalisé](/docs/custom-payment-button) : créez le paiement puis une session et ouvrez la modale avec le SDK navigateur.
+- [Disponibilité des méthodes](/docs/payment-availability) et [contrat OpenAPI](https://docs.kobara.app/openapi.json).
+
+## Widget historique de redirection
 
 Créez le paiement depuis votre serveur avec `provider: "carte"` et une clé d’idempotence par commande. Retournez au navigateur uniquement `data.id`, `data.checkout_url`, `data.available_methods`, `data.amount`, `data.currency` et `data.estimated_amount_usd`. N’envoyez aucune clé secrète au navigateur.
 
@@ -31,7 +37,7 @@ Créez le paiement depuis votre serveur avec `provider: "carte"` et une clé d�
 </script>
 ```
 
-Le widget indique une estimation en USD pour les commandes en HTG. Le client confirme le montant final dans le formulaire de paiement. Les logos Visa, Mastercard et American Express ouvrent le formulaire carte sur le checkout Kobara. Apple Pay, Google Pay et PayPal sont des choix distincts. Chaque lien reprend la même référence et présélectionne la méthode. Le portefeuille doit être compatible avec le navigateur et configuré sur l’appareil. Une authentification bancaire ou PayPal peut ouvrir une interface externe.
+Ce script historique redirige vers le checkout Kobara ; il ne monte pas la modale sur le site du marchand. Apple Pay et Google Pay sont regroupés sous Carte bancaire et détectés dans le checkout. Le client confirme le montant final dans le formulaire de paiement.
 
 Le widget ne collecte pas les numéros de carte. Pour une commande déjà créée, réutilisez la session tant qu’elle reste valide. Attendez le [webhook signé](https://docs.kobara.app/docs/webhooks) avant de livrer la commande.
 

@@ -257,3 +257,13 @@ webhook_events.retry_count
 
 ---
 
+## Relire un paiement avant de livrer
+
+Appelez `GET https://api.kobara.app/v1/payments/{paymentId}` depuis votre serveur avec une clé secrète ayant la portée `payments:read`. La réponse est `{"data": {...}}`. Utilisez l’identifiant que votre serveur a associé à la commande, pas un identifiant accepté sans contrôle depuis le navigateur. Comparez l’identifiant, l’environnement, le marchand, la devise et le montant attendus, puis confirmez seulement si `data.status` vaut `succeeded`. Effectuez la mise à jour et la livraison de manière idempotente.
+
+```bash
+curl --fail-with-body "https://api.kobara.app/v1/payments/${PAYMENT_ID}" \
+  -H "Authorization: Bearer ${KOBARA_API_KEY}"
+```
+
+Le retour navigateur et les callbacks SDK ne constituent pas une preuve. Validez la signature du webhook sur le corps brut, dédupliquez l’identifiant de l’événement lorsqu’il est fourni et rendez l’action métier idempotente même si des notifications différentes concernent le même paiement. En cas de doute, relisez le statut serveur.
