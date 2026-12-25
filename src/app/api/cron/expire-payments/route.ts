@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/utils/supabase/admin';
+import { getRuntimeEnvironmentValue } from '@/lib/server/runtime-env';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-  // Check authorization (Vercel Cron standard)
-  const authHeader = request.headers.get('authorization');
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  // Called every minute by the Cloudflare Worker cron (workers/payment-schedule.mjs).
+  // The secret is mandatory: without it the endpoint must stay closed.
+  const secret = getRuntimeEnvironmentValue('CRON_SECRET');
+  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
     return new NextResponse('Unauthorized', { status: 401 });
   }
 
