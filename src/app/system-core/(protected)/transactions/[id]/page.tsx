@@ -4,6 +4,7 @@ import { ArrowLeft, Pencil, Save, X } from 'lucide-react';
 import { createAdminClient } from '@/utils/supabase/admin';
 import { updatePendingPayment } from '../actions';
 import { formatHaitiDateTime } from '@/lib/haiti-time';
+import { requireAdmin } from '@/lib/auth/require-admin';
 
 const errorMessages: Record<string, string> = {
   status: 'Choisissez un statut et confirmez la verification du paiement.',
@@ -17,6 +18,7 @@ export default async function AdminTransactionDetail({ params, searchParams }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ edit?: string; saved?: string; error?: string; warning?: string }>;
 }) {
+  await requireAdmin();
   const { id } = await params;
   const query = await searchParams;
   const supabase = createAdminClient();
@@ -38,14 +40,17 @@ export default async function AdminTransactionDetail({ params, searchParams }: {
     ['Référence Kobara', payment.kobara_reference],
     ['Code de référence', payment.reference_code || payment.metadata?.reference_code],
     ['Référence externe', payment.external_reference],
+    ['Identifiant fournisseur', payment.metadata?.provider_transaction_id || payment.bazik_transaction_id],
+    ['Ordre fournisseur', payment.bazik_order_id || payment.paypal_order_id || payment.stripe_intent_id],
+    ['Capture PayPal', payment.paypal_capture_id],
     ['Nom du client', payment.customer_name || payment.metadata?.customer_name || payment.metadata?.customer?.name],
     ['Téléphone du client', payment.customer_phone || payment.metadata?.customer_phone || payment.metadata?.customer?.phone],
     ['Méthode', payment.payment_method],
     ['Fournisseur', payment.provider],
     ['Environnement', payment.environment],
-    ['Montant brut', `${Number(payment.amount || 0).toLocaleString('fr-FR')} HTG`],
-    ['Frais', `${Number(payment.fee_amount || 0).toLocaleString('fr-FR')} HTG`],
-    ['Net', `${Number(payment.net_amount || 0).toLocaleString('fr-FR')} HTG`],
+    ['Montant brut', `${Number(payment.amount || 0).toLocaleString('fr-FR')} ${payment.currency || ''}`],
+    ['Frais', `${Number(payment.fee_amount || 0).toLocaleString('fr-FR')} ${payment.currency || ''}`],
+    ['Net', `${Number(payment.net_amount || 0).toLocaleString('fr-FR')} ${payment.currency || ''}`],
     ['Créé (Haïti)', formatHaitiDateTime(payment.created_at)],
     ['Payé (Haïti)', payment.paid_at ? formatHaitiDateTime(payment.paid_at) : '—'],
   ];
