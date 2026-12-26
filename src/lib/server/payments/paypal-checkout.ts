@@ -2,8 +2,9 @@ import 'server-only';
 
 import { createAdminClient } from '@/utils/supabase/admin';
 import { getPaymentProviderConfig } from './gateway';
-import { PayPalService } from './paypal';
+import { PayPalService, isPayPalCheckoutConfigured } from './paypal';
 import type { PayPalPaymentMethod } from './paypal-finalizer';
+import { checkoutAmountUsd } from '@/lib/checkout-exchange';
 
 const PAYPAL_METHODS = new Set<PayPalPaymentMethod>(['card', 'paypal', 'apple_pay', 'google_pay']);
 
@@ -14,6 +15,7 @@ export function normalizePayPalMethod(value: unknown): PayPalPaymentMethod {
 }
 
 export async function getPayPalCheckoutPayment(paymentId: string) {
+  if (!isPayPalCheckoutConfigured()) throw new Error('PayPal indisponible.');
   const supabase = createAdminClient();
   const { data: payment, error } = await supabase
     .from('payments')
@@ -49,7 +51,7 @@ export async function createPayPalOrderForPayment(
   }
   const supabase = createAdminClient();
   const config = await getPaymentProviderConfig();
-  const amountUsd = payment.currency==='USD'?Number(payment.amount):PayPalService.convertHtgToUsd(Number(payment.amount), config.paypal_htg_per_usd);
+  const amountUsd = checkoutAmountUsd(payment, config.paypal_htg_per_usd);
   const fee = PayPalService.calculateFees(
     amountUsd,
     config.paypal_fee_percent,
@@ -96,7 +98,7 @@ export async function createPayPalOrderForPayment(
         amount_usd: fee.grossUsd,
         kobara_fee_usd: fee.feeUsd,
         net_amount_usd: fee.netUsd,
-        htg_per_usd: config.paypal_htg_per_usd,
+        htg_per_usd: payment.currency === 'HTG' ? payment.checkout_fx?.htg_per_usd ?? config.paypal_htg_per_usd : null,
       },
     })
     .eq('id', payment.id)

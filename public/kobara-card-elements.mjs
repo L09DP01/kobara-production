@@ -5,7 +5,7 @@ export function mountKobaraCardElements({stripe,amount,methods,cardTarget,wallet
   onReady(false);onWallets({apple_pay:false,google_pay:false,ready:false});
   if(methods.includes('card')){
     const card=elements.create('payment',{layout:{type:'accordion',defaultCollapsed:false,radios:'never',spacedAccordionItems:false},
-      fields:{billingDetails:{name:'auto'}},wallets:{applePay:'never',googlePay:'never',link:'never'}});
+      fields:{billingDetails:{name:'auto'}},wallets:{applePay:'never',googlePay:'never'}});
     card.on('ready',()=>{if(!stopped)onReady(true);});
     card.on('loaderror',()=>{if(!stopped){onReady(false);onError({code:'ELEMENT_UNAVAILABLE'});}});
     card.mount(cardTarget);mounted.push(card);

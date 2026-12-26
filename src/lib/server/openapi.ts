@@ -53,6 +53,11 @@ export function generateOpenAPI() {
               available_methods: z.array(z.string()).optional(),
               currency: z.enum(['HTG','USD']).optional(),
               estimated_amount_usd: z.number().nullable().optional(),
+              exchange_rate: z.object({
+                htg_per_usd:z.number(),source:z.enum(['merchant','kobara']),locked_at:z.string(),
+                original_currency:z.literal('HTG'),processing_currency:z.literal('USD'),
+                original_amount:z.number(),processing_amount:z.number(),
+              }).optional(),
             })}),
           },
         },

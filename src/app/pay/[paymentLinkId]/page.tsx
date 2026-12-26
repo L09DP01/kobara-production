@@ -6,6 +6,7 @@ import { getMerchantCurrentPlan } from "@/lib/server/plans";
 import PaymentFormClient from "@/components/payments/PaymentFormClient";
 import { ShieldCheck, Zap, HeadphonesIcon, Lock } from "lucide-react";
 import { getPaymentProviderConfig } from "@/lib/server/payments/gateway";
+import { getMerchantCheckoutRate } from '@/lib/server/payments/checkout-exchange';
 import { getNatcashProcessor } from "@/lib/payment-routing";
 import { PayPalService } from "@/lib/server/payments/paypal";
 import { canCreatePayment } from "@/lib/server/access";
@@ -102,6 +103,9 @@ export default async function PublicPaymentPage({
   ]);
   const isShopifyLink = link.metadata?.source === 'shopify';
   const allowCardPayment = usdAccount.isActive && !isShopifyLink;
+  const checkoutRate = allowCardPayment
+    ? await getMerchantCheckoutRate(link.merchant_id).then(rate => rate ?? providerConfig.paypal_htg_per_usd).catch(() => Number.NaN)
+    : providerConfig.paypal_htg_per_usd;
   if(sandbox)Object.assign(paymentMethods.enabled,{moncash:false,natcash:false,paypal:false,crypto:false})
   if(mode!==link.environment){
     paymentMethods.enabled.card=false
@@ -357,7 +361,7 @@ export default async function PublicPaymentPage({
               providerConfig={providerConfig}
               transactionFeePercent={transactionFeePercent}
               allowCardPayment={allowCardPayment}
-              wallets={allowCardPayment?walletConfig(paymentMethods.enabled,Number(link.amount),providerConfig.paypal_htg_per_usd):undefined}
+              wallets={allowCardPayment?walletConfig(paymentMethods.enabled,Number(link.amount),checkoutRate):undefined}
               enabledPaymentMethods={{ ...paymentMethods.enabled, natcash: paymentMethods.enabled.natcash
                 && !(isShopifyLink && getNatcashProcessor(providerConfig) === 'paym' && !Number.isInteger(Number(link.amount))) }}
             />

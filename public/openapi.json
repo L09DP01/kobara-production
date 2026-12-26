@@ -561,6 +561,51 @@
                             "estimated_amount_usd": {
                               "type": "number",
                               "nullable": true
+                            },
+                            "exchange_rate": {
+                              "type": "object",
+                              "properties": {
+                                "htg_per_usd": {
+                                  "type": "number"
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merchant",
+                                    "kobara"
+                                  ]
+                                },
+                                "locked_at": {
+                                  "type": "string"
+                                },
+                                "original_currency": {
+                                  "type": "string",
+                                  "enum": [
+                                    "HTG"
+                                  ]
+                                },
+                                "processing_currency": {
+                                  "type": "string",
+                                  "enum": [
+                                    "USD"
+                                  ]
+                                },
+                                "original_amount": {
+                                  "type": "number"
+                                },
+                                "processing_amount": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "htg_per_usd",
+                                "source",
+                                "locked_at",
+                                "original_currency",
+                                "processing_currency",
+                                "original_amount",
+                                "processing_amount"
+                              ]
                             }
                           },
                           "required": [

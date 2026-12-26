@@ -21,6 +21,28 @@ import {
 import { normalizeSixDigitCode } from '@/lib/two-factor';
 import { getCurrentAccountSecurity, getAccountTelegramLink, getOwnedAccountMerchants } from '@/lib/server/account-settings';
 import { createPartnerToken } from '@/lib/server/partners/tokens';
+import { validCheckoutRate } from '@/lib/checkout-exchange';
+import { PayPalService } from '@/lib/server/payments/paypal';
+
+export async function updateMerchantCheckoutRate(rate: number | null) {
+  try {
+    const { merchant, userRole } = await getAuthUserAndMerchant();
+    if (userRole !== 'owner' || merchant.kyc_status !== 'approved' || merchant.status !== 'active' ||
+        !['active','live','limited_live'].includes(merchant.account_access ?? 'active') ||
+        !(await PayPalService.getMerchantUsdAccountState(merchant)).isEnabled) {
+      return { ok: false as const, error: 'Le compte USD doit être autorisé.' };
+    }
+    if (rate !== null && !validCheckoutRate(rate)) return { ok: false as const, error: 'Taux invalide : entre 1 et 1 000 HTG, quatre décimales maximum.' };
+    const query = createAdminClient().from('merchant_checkout_exchange_rates');
+    const { error } = rate === null ? await query.delete().eq('merchant_id', merchant.id) :
+      await query.upsert({ merchant_id: merchant.id, htg_per_usd: rate, updated_at: new Date().toISOString() });
+    if (error) throw error;
+    revalidatePath('/dashboard/settings');
+    return { ok: true as const };
+  } catch {
+    return { ok: false as const, error: 'Impossible d’enregistrer le taux de conversion.' };
+  }
+}
 import {
   getMerchantPaymentMethodState,
   MERCHANT_PAYMENT_METHODS,

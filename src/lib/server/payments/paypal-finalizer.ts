@@ -76,7 +76,7 @@ export async function finalizePayPalCapture(params: {
     kobara_fee_usd: fee.feeUsd,
     processor_fee_usd: params.capture.processorFeeUsd ?? null,
     net_amount_usd: fee.netUsd,
-    htg_per_usd: config.paypal_htg_per_usd,
+    htg_per_usd: payment.currency === 'HTG' ? payment.checkout_fx?.htg_per_usd ?? payment.metadata?.htg_per_usd ?? null : null,
   };
 
   const { data: updated, error: updateError } = await supabase

@@ -17,7 +17,7 @@ const stubs = {
   './actions': 'export const requestWithdrawal=()=>{throw Error("Unexpected write")};export const sendWithdrawalOtpAction=requestWithdrawal;',
   './b2b-actions': 'export const executeB2BTransfer=()=>{throw Error("Unexpected write")};',
   './CardSetup': 'export function CardSetup(){return null}',
-  '../actions': 'export const updatePaymentMethodSetting=()=>{throw Error("Unexpected write")};',
+  '../actions': 'export const updatePaymentMethodSetting=()=>{throw Error("Unexpected write")};export const updateMerchantCheckoutRate=async rate=>{window.savedCheckoutRate=rate;return {ok:true}};',
   '@/utils/supabase/auth-helper': `export async function getCurrentUserAndMerchant(){
     const data=[{id:'test-recent',currency:'USD',amount:1.2,net_amount:.36,status:'succeeded',environment:'live',created_at:new Date().toISOString(),provider:'stripe'}];
     return {userRole:'owner',merchant:{id:'fixture',business_name:'Boutique fixture'},supabase:{from(table){
@@ -45,7 +45,7 @@ const bundle = await build({
     import {MobileSidebar, DesktopSidebar, MobileBottomNav} from './src/components/dashboard/sidebar';
     const merchant={business_name:'Boutique fixture',available_balance:150,withdrawable_balance:120,available_balance_usd:12};
     const enabled={card:true,apple_pay:true,google_pay:true,moncash:true,natcash:true,paypal:false};
-    const paymentMethods={enabled,configured:enabled,eligible:{...enabled,paypal:true}};
+    const paymentMethods={enabled,configured:enabled,eligible:{...enabled,paypal:true},paypalConfigured:false,checkoutExchange:{customRate:null,defaultRate:130}};
     const base={status:'succeeded',environment:'live',created_at:'2026-12-18T12:00:00Z'};
     function Fixture(){
       const [open,setOpen]=useState(false);
@@ -105,6 +105,12 @@ try {
     });
     if(width<1024){assert(rect.textWidth>=rect.headerWidth-1);assert(rect.pBottom<=rect.buttonTop);}
     await nav.getByRole('button',{name:'Moyens de paiement'}).click();
+    assert.equal(await page.getByRole('switch',{name:'Activer PayPal'}).count(),0);
+    await page.getByRole('radio',{name:'Taux personnalisé'}).check();
+    await page.getByRole('spinbutton',{name:'HTG pour 1 USD'}).fill('150');
+    await page.getByRole('button',{name:'Enregistrer le taux'}).click();
+    await page.getByText('Taux enregistré pour les nouveaux paiements.').waitFor();
+    assert.equal(await page.evaluate(()=>window.savedCheckoutRate),150);
     const toggle = page.getByRole('switch',{name:'Désactiver Apple Pay'});
     const switchSize = await toggle.evaluate(node => ({
       target: node.getBoundingClientRect().height,

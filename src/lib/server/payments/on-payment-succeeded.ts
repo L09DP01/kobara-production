@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/utils/supabase/admin";
+import { checkoutExchangeAudit } from '@/lib/checkout-exchange';
 import { shouldNotifyMerchantPayment } from '@/lib/payment-notification-policy';
 import {
   getPaymentMethodLabel,
@@ -196,6 +197,7 @@ export async function onPaymentSucceeded(paymentId: string) {
         payment_method_label: paymentMethodLabel,
         paid_at: settledPayment.paid_at,
         metadata: settledPayment.metadata,
+        ...(settledPayment.currency === 'USD' && settledPayment.checkout_fx ? { exchange_rate: checkoutExchangeAudit(settledPayment, 'USD') } : {}),
         customer_id: settledPayment.customer_id,
       },
     });

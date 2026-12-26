@@ -165,7 +165,9 @@ Spécifie l'expérience de paiement que vous souhaitez offrir à votre client :
 * `"moncash"` : Redirige **directement** vers la page de paiement MonCash.
 * `"natcash"` : Redirige **directement** vers le paiement NatCash.
 
-Les paiements internationaux sont convertis en USD selon le taux configuré par Kobara au moment où l’ordre est créé. Si la méthode demandée n’est pas disponible sur l’appareil, le checkout propose automatiquement une méthode compatible. Les données de carte ne transitent jamais par votre serveur ni par l’API de votre marchand.
+Dans **Paramètres > Moyens de paiement > Taux de conversion HTG / USD**, un propriétaire autorisé au compte USD peut choisir le taux Kobara ou définir son propre taux (1 à 1 000 HTG pour 1 USD, quatre décimales maximum). Lors de la création d'une commande API ou d'une tentative sur un lien, Kobara verrouille le taux côté serveur. Aucun paramètre de requête ou métadonnée marchande ne peut le remplacer. Carte, Apple Pay, Google Pay et PayPal utilisent ce taux pour une commande HTG. Une commande déjà en USD n'est pas convertie ; MonCash, NatCash et les retraits ne changent pas.
+
+Pour une commande de 1 500 HTG au taux de 150 HTG/USD, le montant traité est de 10 USD avant frais. Pour une création avec un moyen international disponible, `data.estimated_amount_usd` et, lorsqu'une conversion a été verrouillée, `data.exchange_rate` décrivent ce montant et son taux. Un checkout unifié peut cependant se terminer par un paiement local en HTG. Les paiements antérieurs à cette fonctionnalité ne sont pas recalculés rétroactivement et peuvent ne pas avoir d'instantané de taux.
 
 Après confirmation, la transaction est enregistrée dans la devise du compte réellement crédité. Par exemple, un lien créé en HTG mais réglé par carte ou PayPal est enregistré en USD; un règlement MonCash ou NatCash reste enregistré en HTG. Les champs `amount`, `fee_amount`, `net_amount` et `currency` du paiement confirmé suivent cette devise de règlement. Le devis initial reste disponible dans `metadata.original_quote` pour l’audit.
 

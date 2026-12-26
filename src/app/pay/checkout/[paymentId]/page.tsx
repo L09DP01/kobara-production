@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/utils/supabase/admin";
 import { notFound, redirect } from "next/navigation";
 import { getPaymentProviderConfig } from "@/lib/server/payments/gateway";
+import { checkoutAmountUsd } from '@/lib/checkout-exchange';
 import { CheckoutFormClient } from "./CheckoutFormClient";
 import {StripePending} from '@/components/payments/StripeCheckout';
 import { PaymentProcessingLoader } from "@/components/payments/PaymentProcessingLoader";
@@ -155,14 +156,14 @@ export default async function UnifiedCheckoutPage({
             <p className="text-3xl font-black text-white">{Number(payment.amount).toLocaleString('fr-FR')} <span className="text-base text-orange-500">{payment.currency}</span></p>
           </div>
           {allowCardPayment && payment.currency==='HTG' && (
-            <p className="shrink-0 text-sm font-semibold text-sky-400">${(Number(payment.amount) / providerConfig.paypal_htg_per_usd).toFixed(2)} USD</p>
+            <p className="shrink-0 text-sm font-semibold text-sky-400">${checkoutAmountUsd(payment, providerConfig.paypal_htg_per_usd).toFixed(2)} USD</p>
           )}
         </section>
 
         <section className="rounded-lg border border-white/10 bg-[#101827] p-4 sm:p-6">
 
           <CheckoutFormClient
-            wallets={walletConfig(paymentMethods.enabled,Number(payment.amount),payment.currency==='USD'?1:providerConfig.paypal_htg_per_usd)}
+            wallets={walletConfig(paymentMethods.enabled,checkoutAmountUsd(payment, providerConfig.paypal_htg_per_usd),1)}
             paymentId={payment.id}
             config={providerConfig}
             allowCardPayment={allowCardPayment}

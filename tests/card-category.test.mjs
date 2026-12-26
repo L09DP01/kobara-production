@@ -29,7 +29,7 @@ test('shared modal mounts ECE plus one expanded card form and waits for readines
   assert.deepEqual(f.ready,[false]);assert.deepEqual(f.created.map(e=>e.type),['payment','expressCheckout']);
   const [card,wallet]=f.created;
   assert.equal(card.options.layout.defaultCollapsed,false);assert.equal(card.options.layout.radios,'never');
-  assert.deepEqual(card.options.wallets,{applePay:'never',googlePay:'never',link:'never'});
+  assert.deepEqual(card.options.wallets,{applePay:'never',googlePay:'never'});
   assert.equal(wallet.options.paymentMethods.applePay,'auto');assert.equal(wallet.options.paymentMethods.googlePay,'never');
   card.handlers.ready();assert.equal(f.ready.at(-1),true);
   wallet.handlers.ready({availablePaymentMethods:{applePay:true,googlePay:true}});

@@ -23,6 +23,7 @@ import { PaymentCreatePayloadSchema } from "@/lib/server/validators";
 import { canCreatePayment } from "@/lib/server/access";
 import { getPublicApiCorsHeaders } from "@/lib/http/api-cors";
 import { PayPalService } from "@/lib/server/payments/paypal";
+import { checkoutAmountUsd, checkoutExchangeAudit } from '@/lib/checkout-exchange';
 import { getMerchantPaymentMethodState, isMerchantPaymentMethodEnabled } from "@/lib/server/payments/merchant-payment-methods";
 
 export async function OPTIONS(request: NextRequest) {
@@ -398,9 +399,8 @@ export async function POST(request: NextRequest) {
     
     const feeAmount = parseFloat((paymentAmount * feePercent).toFixed(2));
     const netAmount = parseFloat((paymentAmount - feeAmount).toFixed(2));
-    const estimatedAmountUsd = isCard
-      ? Math.round(100 * paymentAmount / (currency==='USD'?1:paymentProviderConfig.paypal_htg_per_usd)) / 100
-      : undefined;
+    const merchantMetadata = Object.fromEntries(Object.entries(metadata ?? {}).filter(([key]) =>
+      !['original_quote','exchange_rate','checkout_fx','stripe_conversion','htg_per_usd','settlement_currency'].includes(key)));
 
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
@@ -427,7 +427,7 @@ export async function POST(request: NextRequest) {
       metadata: gatewayResult
         ? withPaymentRoutingMetadata(
             {
-              ...(metadata || {}),
+              ...merchantMetadata,
               customer_name: customer?.name,
               customer_email: customer?.email || null,
               customer_phone: customer?.phone,
@@ -439,7 +439,7 @@ export async function POST(request: NextRequest) {
             gatewayResult.transactionId,
           )
         : {
-            ...(metadata || {}),
+            ...merchantMetadata,
             customer_name: customer?.name,
             customer_email: customer?.email || null,
             customer_phone: customer?.phone,
@@ -494,6 +494,8 @@ export async function POST(request: NextRequest) {
     } catch(e) { console.error("Notification failed", e); }
 
     const finalPayment = payment;
+    const estimatedAmountUsd = availableMethods?.some(method => ['card','paypal','apple_pay','google_pay'].includes(method))
+      ? checkoutAmountUsd(finalPayment, paymentProviderConfig.paypal_htg_per_usd) : undefined;
 
     const { headers } = await import("next/headers");
     const headersList = await headers();
@@ -534,6 +536,7 @@ export async function POST(request: NextRequest) {
           available_methods: availableMethods,
           currency,
           estimated_amount_usd: estimatedAmountUsd,
+          ...(estimatedAmountUsd !== undefined ? { exchange_rate: checkoutExchangeAudit(finalPayment, 'USD') } : {}),
         } : {}),
         url: paymentUrl,
         payment_url: paymentUrl,

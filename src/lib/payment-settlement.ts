@@ -1,4 +1,5 @@
 export type SettlementCurrency = 'HTG' | 'USD';
+import { checkoutExchangeAudit, type CheckoutFx } from './checkout-exchange';
 
 type PaymentLike = {
   amount?: number | string | null;
@@ -12,6 +13,7 @@ type PaymentLike = {
   payment_method?: string | null;
   payment_source?: string | null;
   metadata?: Record<string, unknown> | null;
+  checkout_fx?: CheckoutFx | null;
 };
 
 const USD_METHODS = new Set(['card', 'paypal', 'apple_pay', 'google_pay']);
@@ -73,18 +75,21 @@ export function getPaymentMethodLabel(payment: Pick<PaymentLike, 'provider' | 'p
 
 export function withSettlementAuditMetadata(payment: PaymentLike, settlementCurrency: SettlementCurrency) {
   const metadata = payment.metadata || {};
-  const original = metadata.original_quote && typeof metadata.original_quote === 'object'
+  const original = payment.checkout_fx?.original_quote ?? (metadata.original_quote && typeof metadata.original_quote === 'object'
     ? metadata.original_quote
     : {
         amount: numberOrNull(payment.amount),
         fee_amount: numberOrNull(payment.fee_amount),
         net_amount: numberOrNull(payment.net_amount),
         currency: String(payment.currency || 'HTG').toUpperCase(),
-      };
+      });
+
+  const exchange = checkoutExchangeAudit(payment, settlementCurrency);
 
   return {
     ...metadata,
     original_quote: original,
     settlement_currency: settlementCurrency,
+    ...(exchange ? { exchange_rate: exchange } : {}),
   };
 }

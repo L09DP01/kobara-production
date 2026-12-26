@@ -6,6 +6,7 @@ import {getMerchantPaymentMethodState} from '@/lib/server/payments/merchant-paym
 import {getPaymentProviderConfig} from '@/lib/server/payments/gateway'
 import {getClientIp,paymentsLimiter} from '@/lib/server/security/rate-limit'
 import {authorizedCardOptions} from '@/lib/card-category'
+import {checkoutAmountUsd, checkoutExchangeAudit} from '@/lib/checkout-exchange'
 
 export async function POST(req:Request){
   let stage = 'REQUEST'
@@ -49,21 +50,21 @@ export async function POST(req:Request){
       if(!connected.charges_enabled||!connected.payouts_enabled||connected.country!=='US'||connected.capabilities?.transfers!=='active')return denied('CONNECT')
     }
     stage='EXCHANGE'
-    const rate=p.currency==='USD'?1:p.stripe_locked?p.metadata?.stripe_conversion?.rate:(await getPaymentProviderConfig()).paypal_htg_per_usd
+    const rate=p.currency==='USD'?1:p.checkout_fx?.htg_per_usd??(p.stripe_locked?p.metadata?.stripe_conversion?.rate:(await getPaymentProviderConfig()).paypal_htg_per_usd)
     if(!p.stripe_locked&&!(Number(rate)>0))return denied('EXCHANGE')
-    const amount=Math.round(100*(p.stripe_locked?Number(p.amount_usd):Number(p.amount)/rate))
+    const amount=Math.round(100*checkoutAmountUsd(p,Number(rate)))
     stage='AMOUNT'
     const fee=p.stripe_locked?Math.round(Number(p.fee_amount_usd)*100):
       cardFee(amount,Number(env('STRIPE_FEE_BPS')||350),Number(env('STRIPE_FEE_FIXED_CENTS')||80))
     if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(fee)||fee<0||amount<=fee)return denied('AMOUNT')
     if(quote===true)return Response.json({pk,amount,methods,merchant:p.merchants?.business_name,reference:p.kobara_reference,
-      original:p.amount,currency:p.currency},{headers:{'Cache-Control':'no-store'}})
+      original:p.amount,currency:p.currency,exchange_rate:checkoutExchangeAudit(p,'USD')},{headers:{'Cache-Control':'no-store'}})
     if(expected!==amount)return denied('QUOTE_CHANGED')
     stage='LOCK'
     if(!p.stripe_locked){
       const {data:locked}=await db.from('payments').update({
         stripe_locked:true,stripe_destination:destination,provider:'stripe',payment_source:method,payment_method:method,
-        metadata:{...p.metadata,stripe_conversion:{original:p.amount,currency:p.currency,rate,processing_currency:'USD',at:new Date().toISOString()}},
+        metadata:{...p.metadata,stripe_conversion:{original:p.amount,currency:p.currency,rate,processing_currency:'USD',at:p.checkout_fx?.locked_at??new Date().toISOString()}},
         amount_usd:amount/100,fee_amount_usd:fee/100,net_amount_usd:(amount-fee)/100
       }).eq('id',paymentId).eq('status','pending').eq('provider',p.provider).eq('stripe_locked',false)
         .is('paypal_order_id',null).select('id').maybeSingle()

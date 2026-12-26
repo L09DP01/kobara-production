@@ -3,6 +3,7 @@ import { PayPalService } from '@/lib/server/payments/paypal';
 import { getPayPalCheckoutPayment } from '@/lib/server/payments/paypal-checkout';
 import { getPaymentProviderConfig } from '@/lib/server/payments/gateway';
 import { getClientIp, paymentsLimiter } from '@/lib/server/security/rate-limit';
+import { checkoutAmountUsd } from '@/lib/checkout-exchange';
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
       sdkUrl: PayPalService.getWebSdkUrl(),
       environment: PayPalService.getApiBaseUrl().includes('.sandbox.') ? 'sandbox' : 'live',
       currency: 'USD',
-      amountUsd: payment.currency==='USD'?Number(payment.amount):Number(payment.amount_usd || PayPalService.convertHtgToUsd(Number(payment.amount), providerConfig.paypal_htg_per_usd)),
+      amountUsd: checkoutAmountUsd(payment, providerConfig.paypal_htg_per_usd),
     }, {
       headers: { 'Cache-Control': 'private, no-store' },
     });

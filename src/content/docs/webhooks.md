@@ -151,6 +151,22 @@ La vérification doit utiliser le **corps brut reçu**, avant tout `JSON.parse`.
 
 > **Devise de règlement :** pour `payment.succeeded`, `amount`, `fee_amount`, `net_amount` et `currency` correspondent au compte marchand réellement crédité. Un paiement carte ou PayPal qui crédite le compte USD est donc envoyé en USD, même si le lien original était libellé en HTG. Le devis initial est conservé dans `metadata.original_quote`.
 
+Pour les nouvelles conversions verrouillées, `data.exchange_rate` et `data.metadata.exchange_rate` indiquent le taux réellement appliqué :
+
+```json
+{
+  "htg_per_usd": 150,
+  "source": "merchant",
+  "locked_at": "2026-12-19T12:00:00Z",
+  "original_currency": "HTG",
+  "processing_currency": "USD",
+  "original_amount": 1500,
+  "processing_amount": 10
+}
+```
+
+La source peut être `merchant` ou `kobara`. L'objet `metadata.original_quote` contient les champs `amount`, `fee_amount`, `net_amount` et `currency` du devis initial, en unités principales. Les frais définitifs sont ceux du règlement, pas les estimations HTG. Pour une commande de cours, comparez le montant initial et la devise à votre commande persistée, puis contrôlez le paiement par lecture serveur et webhook signé. Les anciennes transactions peuvent ne pas avoir d'objet `exchange_rate` ; ne supposez pas leur taux. Les paiements locaux et les commandes initialement en USD ne reçoivent pas de taux de conversion appliqué.
+
 ---
 
 

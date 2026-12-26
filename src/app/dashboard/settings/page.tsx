@@ -4,6 +4,9 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { getMerchantPaymentMethodState } from "@/lib/server/payments/merchant-payment-methods";
 import { getAccountSecurity } from '@/lib/server/account-settings';
 import { publicAccountSecurity } from '@/lib/account-settings-policy';
+import { getMerchantCheckoutRate } from '@/lib/server/payments/checkout-exchange';
+import { getPaymentProviderConfig } from '@/lib/server/payments/gateway';
+import { PayPalService } from '@/lib/server/payments/paypal';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,6 +70,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     }));
   const allMembers = [...ownerMember, ...filteredMembers];
   const paymentMethods = await getMerchantPaymentMethodState(merchant.id);
+  if (userRole === 'owner' && (await PayPalService.getMerchantUsdAccountState(merchant)).isEnabled) {
+    const [customRate, config] = await Promise.all([getMerchantCheckoutRate(merchant.id), getPaymentProviderConfig()]);
+    paymentMethods.checkoutExchange = { customRate, defaultRate: config.paypal_htg_per_usd };
+  }
   const accountSecurity = userRole === 'owner' ? await getAccountSecurity(user.id) : null;
 
   return (

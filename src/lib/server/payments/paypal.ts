@@ -3,12 +3,17 @@
 import { createAdminClient } from '@/utils/supabase/admin';
 import { getPaymentProviderConfig } from './gateway';
 import { resolveUsdAccountState, type UsdAccountState } from '@/lib/usd-account';
+import { getRuntimeEnvironmentValue as env } from '@/lib/server/runtime-env';
 /* eslint-disable @typescript-eslint/no-explicit-any -- PayPal REST responses vary by funding source and have no local generated types. */
 
 export const HTG_TO_USD_RATE = 130;
 export const PAYPAL_FEE_PERCENT = 3.5;
 export const PAYPAL_FEE_FIXED_USD = 0.70;
 export const USD_WITHDRAWAL_FEE_PERCENT = 0.02; // 2%
+
+export function isPayPalCheckoutConfigured() {
+  return !!env('PAYPAL_CLIENT_ID') && !!env('PAYPAL_CLIENT_SECRET') && /^https:\/\/api-m\.paypal\.com\/?$/i.test(env('PAYPAL_API_URL'));
+}
 
 export interface PayPalFeeCalculation {
   grossUsd: number;
@@ -151,8 +156,8 @@ export class PayPalService {
    */
   static async getAccessToken(isLive = true): Promise<string | null> {
     void isLive;
-    const clientId = process.env.PAYPAL_CLIENT_ID;
-    const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
+    const clientId = env('PAYPAL_CLIENT_ID');
+    const clientSecret = env('PAYPAL_CLIENT_SECRET');
 
     if (!clientId || !clientSecret) {
       console.warn('[PayPal] Missing PAYPAL_CLIENT_ID or PAYPAL_CLIENT_SECRET');
@@ -187,7 +192,7 @@ export class PayPalService {
   }
 
   static getApiBaseUrl(): string {
-    const configured = process.env.PAYPAL_API_URL?.trim().replace(/\/$/, '');
+    const configured = env('PAYPAL_API_URL').replace(/\/$/, '');
     if (!configured || !/^https:\/\/api-m(?:\.sandbox)?\.paypal\.com$/i.test(configured)) {
       throw new Error('PAYPAL_API_URL doit pointer vers une API officielle PayPal.');
     }
@@ -201,14 +206,14 @@ export class PayPalService {
   }
 
   static getPublicClientId(): string {
-    const clientId = process.env.PAYPAL_CLIENT_ID?.trim();
+    const clientId = env('PAYPAL_CLIENT_ID');
     if (!clientId) throw new Error('PAYPAL_CLIENT_ID est manquant.');
     return clientId;
   }
 
   static async getBrowserSafeClientToken(domain: string): Promise<{ token: string; expiresIn: number }> {
     const clientId = this.getPublicClientId();
-    const clientSecret = process.env.PAYPAL_CLIENT_SECRET?.trim();
+    const clientSecret = env('PAYPAL_CLIENT_SECRET');
     if (!clientSecret) throw new Error('PAYPAL_CLIENT_SECRET est manquant.');
 
     const body = new URLSearchParams({
