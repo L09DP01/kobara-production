@@ -62,7 +62,7 @@ async function processUnifiedCheckoutInternal(formData: FormData) {
     throw new Error("Paiement invalide");
   }
 
-  if(payment.stripe_locked || provider==='carte'||provider==='paypal')throw Error('Utilisez le formulaire sécurisé.')
+  if(payment.stripe_locked || provider==='carte')throw Error('Utilisez le formulaire sécurisé.')
   if(payment.checkout_methods&&!payment.checkout_methods.includes(provider))throw Error('Moyen non autorisé.')
   if (payment.status !== 'pending') {
     throw new Error("Ce paiement n'est plus en attente");
@@ -71,6 +71,11 @@ async function processUnifiedCheckoutInternal(formData: FormData) {
   if (payment.environment !== 'live') {
     throw new Error("Ce paiement Sandbox doit etre traite sur test.kobara.app.");
   }
+  if (provider === 'paypal') {
+    const { createPayPalOrderForPayment } = await import('@/lib/server/payments/paypal-checkout');
+    return { success: true as const, redirectUrl: (await createPayPalOrderForPayment(paymentId, 'paypal')).checkoutUrl };
+  }
+  if (payment.provider === 'paypal' || payment.paypal_order_id) throw Error('Ce paiement est déjà associé à PayPal.');
 
   const headersList = await headers();
   const host = headersList.get("host") || "";

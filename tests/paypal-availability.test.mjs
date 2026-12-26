@@ -30,3 +30,40 @@ test('PayPal stays hidden until both credentials and the live official URL are p
   env.PAYPAL_API_URL='https://invalid.example';
   assert.equal(configured(),false);
 });
+
+test('PayPal approval URL must come from the official host and match the created order',()=>{
+  const context={module:{exports:{}},exports:{},require:createRequire(import.meta.url),fixtureEnv:{},URL};
+  vm.runInNewContext(result.outputFiles[0].text,context);
+  const {PayPalService}=context.module.exports;
+  const valid='https://www.paypal.com/checkoutnow?token=ORDER123';
+  assert.equal(PayPalService.validateApprovalUrl(valid,'ORDER123'),valid);
+  for(const url of [undefined,'https://api-m.paypal.com/checkoutnow?token=ORDER123','https://www.paypal.com.evil.example/checkoutnow?token=ORDER123','https://www.paypal.com/checkoutnow?token=OTHER']){
+    assert.throws(()=>PayPalService.validateApprovalUrl(url,'ORDER123'));
+  }
+});
+
+test('Orders API sends a USD capture order and returns the provider approval URL without inventing one',async()=>{
+  const requests=[];
+  let approval='https://www.paypal.com/checkoutnow?token=ORDER123';
+  const context={module:{exports:{}},exports:{},require:createRequire(import.meta.url),fixtureEnv:{PAYPAL_API_URL:'https://api-m.paypal.com'},URL,process,console,
+    fetch:async(url,options)=>{
+      requests.push({url,options});
+      return {ok:true,json:async()=>({id:'ORDER123',links:approval?[{rel:'approve',href:approval}]:[]})};
+    }};
+  vm.runInNewContext(result.outputFiles[0].text,context);
+  const {PayPalService}=context.module.exports;
+  PayPalService.getAccessToken=async()=> 'fixture-token';
+  const input={amountUsd:10,reference:'ORDER-1',paymentId:'00000000-0000-4000-8000-000000000001',returnUrl:'https://kobara.app/api/payments/paypal/return?payment_id=fixture'};
+  const order=await PayPalService.createOrder(input);
+  assert.equal(order.checkoutUrl,approval);
+  assert.equal(requests[0].url,'https://api-m.paypal.com/v2/checkout/orders');
+  const body=JSON.parse(requests[0].options.body);
+  assert.equal(body.intent,'CAPTURE');
+  assert.equal(body.purchase_units[0].amount.value,'10.00');
+  assert.equal(body.purchase_units[0].amount.currency_code,'USD');
+  assert.equal(body.application_context.return_url,input.returnUrl);
+  assert.equal(await PayPalService.getApprovalUrl('ORDER123'),approval);
+  approval=null;
+  await assert.rejects(PayPalService.createOrder(input),/Lien PayPal indisponible/);
+  assert.equal(requests[0].options.headers['PayPal-Request-Id'],requests[2].options.headers['PayPal-Request-Id']);
+});

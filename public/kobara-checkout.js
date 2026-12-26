@@ -10,6 +10,13 @@
     if (!node) throw new Error('Emplacement Kobara introuvable.');
     node.replaceChildren();
     const url = new URL(payment.checkout_url);
+    if (payment.provider === 'paypal' && url.origin === 'https://www.paypal.com' && !url.username && !url.password && url.searchParams.get('token')) {
+      const link = document.createElement('a');
+      link.href = url.href;
+      link.textContent = 'PayPal';
+      node.append(link);
+      return;
+    }
     if (url.origin !== 'https://pay.kobara.app' || url.username || url.password ||
         !/^\/checkout\/[a-zA-Z0-9_-]+$/.test(url.pathname) ||
         url.pathname !== '/checkout/' + payment.id || !Array.isArray(payment.available_methods)) {

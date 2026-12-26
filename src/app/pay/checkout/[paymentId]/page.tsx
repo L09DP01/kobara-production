@@ -126,6 +126,11 @@ export default async function UnifiedCheckoutPage({
     paymentMethods.enabled.natcash=false
     if(cardTest||payment.stripe_locked)paymentMethods.enabled.paypal=false
   }
+  if (payment.provider === 'paypal' || payment.paypal_order_id) {
+    for (const key of Object.keys(paymentMethods.enabled) as (keyof typeof paymentMethods.enabled)[]) {
+      if (key !== 'paypal') paymentMethods.enabled[key] = false;
+    }
+  }
   for(const key of ['card','apple_pay','google_pay'] as const){
     if(payment.environment!==stripeMode()||payment.paypal_order_id||(payment.stripe_locked&&key!==payment.payment_source))paymentMethods.enabled[key]=false
   }

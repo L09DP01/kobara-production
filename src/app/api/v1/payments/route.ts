@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
 
     // Normalize provider and requested method
     const isCard = ['carte', 'card', 'paypal', 'apple_pay', 'google_pay'].includes(rawProvider);
-    const provider: 'moncash' | 'natcash' | 'carte' | 'kobara' = isCard
+    const provider: 'moncash' | 'natcash' | 'carte' | 'kobara' | 'paypal' = rawProvider === 'paypal' ? 'paypal' : isCard
       ? 'carte'
       : rawProvider.startsWith('moncash')
         ? 'moncash'
@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
       const {stripeMode}=await import('@/lib/server/payments/stripe')
       const {enabled}=await getMerchantPaymentMethodState(merchantId)
       availableMethods=(['card','apple_pay','google_pay','paypal'] as const)
-        .filter(key=>enabled[key]&&(!requestedMethods||requestedMethods.includes(key))&&(key==='paypal'?environment==='live':stripeMode()===environment))
+        .filter(key=>enabled[key]&&(provider==='paypal'?key==='paypal':key!=='paypal')&&(!requestedMethods||requestedMethods.includes(key))&&(key==='paypal'?environment==='live':stripeMode()===environment))
     }else if(provider==='kobara'){
       const {stripeMode}=await import('@/lib/server/payments/stripe')
       const {enabled}=await getMerchantPaymentMethodState(merchantId)
@@ -411,7 +411,7 @@ export async function POST(request: NextRequest) {
       environment: environment,
       customer_id: customerId,
       kobara_reference: kobaraReference,
-      ...(requestedMethods?{checkout_methods:availableMethods}:{}),
+      ...(requestedMethods || isCard ? { checkout_methods: availableMethods } : {}),
       reference_code: natcashReferenceCode,
       bazik_order_id: bazikOrderId,
       amount: paymentAmount,
@@ -504,7 +504,17 @@ export async function POST(request: NextRequest) {
       ? `http://${host}/pay`
       : "https://pay.kobara.app";
 
-    paymentUrl = resolveApiCheckoutUrl({
+    if (provider === 'paypal') {
+      const { createPayPalOrderForPayment } = await import('@/lib/server/payments/paypal-checkout');
+      try {
+        paymentUrl = (await createPayPalOrderForPayment(finalPayment.id, 'paypal', customer)).checkoutUrl;
+      } catch (error) {
+        console.error('[PayPal] API initialization failed', error instanceof Error ? error.message : 'unknown');
+        const failure = { status: 'error', code: 'PAYPAL_UNAVAILABLE', error: 'paypal_unavailable', message: 'PayPal est temporairement indisponible.', data: { id: finalPayment.id } };
+        await saveIdempotencyResponse(idempotencyKeyId, failure, 503);
+        return NextResponse.json(failure, { status: 503 });
+      }
+    } else paymentUrl = resolveApiCheckoutUrl({
       requestedProvider: provider,
       environment,
       paymentId: finalPayment.id,

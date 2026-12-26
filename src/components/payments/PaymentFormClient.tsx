@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import {useStripeWallets,type WalletConfig} from './useStripeWallets'
 import { Lock, ChevronDown, AlertCircle, ShieldCheck,ArrowRight } from "lucide-react";
 import Image from 'next/image';
 import { PaymentProviderConfig } from "@/types/payment-provider";
 import { getNatcashProcessor, normalizePaymAmount } from "@/lib/payment-routing";
-import { PayPalExpandedCheckout, type PayPalCheckoutMethod } from "@/app/pay/checkout/[paymentId]/PayPalExpandedCheckout";
 import {StripeCheckout} from './StripeCheckout';
 import { PaymentBrandMarks } from "@/components/payments/PaymentBrandMarks";
 import type { MerchantPaymentMethodMap } from '@/lib/server/payments/merchant-payment-methods';
@@ -113,14 +112,7 @@ export default function PaymentFormClient({
 
   const hasAvailableMethod = methods.length > 0;
   const backendProvider = selectedMethod==='card'?(enabledPaymentMethods.card?'card':enabledPaymentMethods.apple_pay&&wallet.apple_pay?'apple_pay':'google_pay'):selectedMethod;
-  const isInternationalMethod = ['card', 'paypal', 'apple_pay', 'google_pay'].includes(backendProvider);
-  const internationalMethod = isInternationalMethod ? backendProvider as PayPalCheckoutMethod : null;
-
-  const handleInternationalEligibility = useCallback((eligibility: Record<PayPalCheckoutMethod, boolean>) => {
-    if (internationalMethod && !eligibility[internationalMethod]) {
-      setClientError('Ce moyen de paiement n’est pas disponible sur cet appareil.');
-    }
-  }, [internationalMethod]);
+  const isInternationalMethod = ['card', 'apple_pay', 'google_pay'].includes(backendProvider);
 
   async function submitPayment(formData: FormData) {
         setIsSubmitting(true);
@@ -361,11 +353,6 @@ export default function PaymentFormClient({
 
               <PaymentBrandMarks method="paypal" />
             </label>
-            {selectedMethod === 'paypal' && internationalPaymentId && internationalMethod === 'paypal' && (
-              <div className="rounded-lg border border-orange-500/30 bg-[#0A1120] p-4 lg:col-span-2 lg:p-6">
-                <PayPalExpandedCheckout paymentId={internationalPaymentId} selectedMethod="paypal" customerName={customerName} customerEmail={customerEmail} onEligibilityChange={handleInternationalEligibility} onError={setClientError} />
-              </div>
-            )}
             </>
           )}
 
@@ -451,7 +438,7 @@ export default function PaymentFormClient({
           <span>
             {isSubmitting
               ? 'Initialisation sécurisée...'
-              : selectedMethod==='card'?'Continuer avec Carte bancaire':isInternationalMethod
+              : selectedMethod==='card'?'Continuer avec Carte bancaire':selectedMethod==='paypal'?'Continuer avec PayPal':isInternationalMethod
                 ? 'Continuer'
                 : `Payer ${displayedChargeAmount > 0 ? `${displayedChargeAmount.toLocaleString('fr-FR')} HTG` : ''}`}
           </span>

@@ -73,7 +73,13 @@
         const response=await fetch(api+encodeURIComponent(id)+'/confirm',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({method}),signal:AbortSignal.timeout(10000)});
         if(!response.ok)throw Error('Ce moyen de paiement ne peut pas être ouvert.');
         emit('payment_method.selected',{method,payment_id:s.payment_id});
-        if(['moncash','natcash','paypal'].includes(method)){
+        if(method==='paypal'){
+          const result=await response.json();
+          const url=new URL(result.data.url);
+          if(result.data.type!=='redirect'||result.data.payment_id!==s.payment_id||url.origin!=='https://www.paypal.com'||url.username||url.password)throw Error('Lien PayPal invalide.');
+          global.location.assign(url.href);return;
+        }
+        if(['moncash','natcash'].includes(method)){
           const url=new URL('/checkout/'+s.payment_id,'https://pay.kobara.app');url.searchParams.set('method',method);
           global.location.assign(url.href);return;
         }

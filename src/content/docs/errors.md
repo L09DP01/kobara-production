@@ -17,6 +17,7 @@ Lisez d’abord le statut HTTP, puis `code` s’il existe. La création historiq
 | 429 | `RATE_LIMIT_EXCEEDED` | Ralentir et respecter `Retry-After` lorsqu’il est fourni. | Oui, avec attente |
 | 500/503 | `Internal Database Error`, `Internal Server Error`, `redirect_configuration_unavailable` | Erreur transitoire possible ; rapprocher la tentative avant reprise. | Bornée, même clé |
 | 400/502 | `PAYMENT_PROVIDER_UNAVAILABLE` | Routage ou initialisation fournisseur impossible. Vérifier l’état et la demande avant tout nouvel essai. | Après vérification, bornée avec la même clé |
+| 503 | `PAYPAL_UNAVAILABLE` | PayPal temporairement indisponible. Si `data.id` est présent, vérifier le statut du paiement créé avant une nouvelle tentative. | Vérifier la tentative ; la même clé restitue la réponse enregistrée |
 
 ```json
 {"status":"error","error":"payment_method_not_enabled","code":"PAYMENT_METHOD_NOT_ENABLED","message":"Ce moyen de paiement n'est pas activé pour ce compte."}

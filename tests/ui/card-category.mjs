@@ -13,7 +13,7 @@ const stubs={
   'next/image':`export default function Image({fill,priority,...props}){return <img {...props}/>}`,
   '@stripe/stripe-js':`export const loadStripe=async()=>window.fixtureStripe;`,
   '@/app/pay/checkout/[paymentId]/PayPalExpandedCheckout':paypal,'./PayPalExpandedCheckout':paypal,
-  './actions':`export async function processUnifiedCheckout(){throw Error('Redirect providers must not be initialized by this card fixture');}`,
+  './actions':`export async function processUnifiedCheckout(form){if(form.get('provider')==='paypal')return {redirectUrl:'https://www.paypal.com/checkoutnow?token=FIXTURE'};throw Error('Unexpected redirect provider');}`,
 };
 const result=await build({stdin:{loader:'tsx',resolveDir:root,contents:`
   import React from 'react';import {createRoot} from 'react-dom/client';
@@ -25,7 +25,7 @@ const result=await build({stdin:{loader:'tsx',resolveDir:root,contents:`
   createRoot(document.getElementById('root')).render(<main className="mx-auto max-w-xl p-4 text-white">
     <h1>Test de composants sans paiement</h1>
     {window.fixtureView==='link'?<PaymentForm link={{id:'fixture-link',merchant_id:'fixture-merchant',amount:1300}}
-      processPaymentAction={async form=>{window.fixtureProvider=form.get('provider');return {paymentId:'fixture-payment'}}}
+      processPaymentAction={async form=>{window.fixtureProvider=form.get('provider');return form.get('provider')==='paypal'?{redirectUrl:'https://www.paypal.com/checkoutnow?token=FIXTURE'}:{paymentId:'fixture-payment'}}}
       providerConfig={config} transactionFeePercent={0} allowCardPayment enabledPaymentMethods={enabled} wallets={wallets}/>:
       <CheckoutFormClient paymentId="fixture-payment" config={config} allowCardPayment enabledPaymentMethods={enabled} wallets={wallets}/>}
   </main>);`},bundle:true,write:false,format:'iife',platform:'browser',jsx:'automatic',tsconfig:path.join(root,'tsconfig.json'),plugins:[{
@@ -103,6 +103,14 @@ try{
         await dialog.getByRole('button',{name:scenario==='apple-only'?'Apple Pay':'Google Pay',exact:true}).click();await dialog.waitFor({state:'hidden'});
         assert.equal(requests.at(-1).method,scenario==='apple-only'?'apple_pay':'google_pay');
       }
+    }
+    if(scenario==='unavailable'){
+      await page.route('https://www.paypal.com/**',route=>route.fulfill({contentType:'text/html',body:'<html>Redirect fixture</html>'}));
+      await page.getByText('PayPal',{exact:true}).click();
+      if(view==='link'){await page.locator('#customerName').fill('Client fixture');await page.locator('#customerEmail').fill('fixture@example.invalid');await page.locator('#customerPhone').fill('00000000');}
+      await page.locator('form button[type=submit]').click();
+      await page.waitForURL('https://www.paypal.com/checkoutnow?token=FIXTURE');
+      assert.equal(requests.length,0,'PayPal must not initialize Stripe');
     }
     assert.deepEqual(errors,[]);await page.close();
     console.log('PASS actual '+view+' grouping/modal/readiness/pending: '+scenario+' '+width);

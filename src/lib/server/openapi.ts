@@ -22,7 +22,7 @@ export function generateOpenAPI() {
     path: '/v1/payments',
     method: 'post',
     summary: 'Create a new payment',
-    description: 'Live creation; amount is in major units. Open the returned checkout_url. For an embedded card modal, create a checkout session and use the browser SDK.',
+    description: 'Live creation; amount is in major units. Open the returned checkout_url. With provider paypal, this is the official PayPal approval URL; with provider kobara, it is the unified hosted checkout. For an embedded card modal, create a checkout session and use the browser SDK.',
     tags: ['Payments'],
     security: [{ BearerAuth: [] }],
     request: {
@@ -71,7 +71,7 @@ export function generateOpenAPI() {
       '429': { description: 'Rate limit exceeded' },
       '500': { description: 'Internal error' },
       '502': { description: 'Provider initialization unavailable' },
-      '503': { description: 'Redirect configuration unavailable' },
+      '503': { description: 'Redirect configuration unavailable or PAYPAL_UNAVAILABLE (payment ID may already exist; verify it before retrying)' },
     },
   });
 

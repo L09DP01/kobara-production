@@ -44,7 +44,7 @@ export async function createPayPalOrderForPayment(
   payer?: { name?: string; email?: string },
 ) {
   const payment = await getPayPalCheckoutPayment(paymentId);
-  if(payment.environment!=='live'||(payment.checkout_methods&&!payment.checkout_methods.includes('paypal')))throw Error('PayPal indisponible.')
+  if(payment.environment!=='live'||!['paypal','kobara','carte'].includes(payment.provider)||(payment.checkout_methods&&!payment.checkout_methods.includes('paypal')))throw Error('PayPal indisponible.')
   const {isMerchantPaymentMethodEnabled}=await import('./merchant-payment-methods')
   if(requestedMethod!=='paypal'||payment.stripe_locked||!await isMerchantPaymentMethodEnabled(payment.merchant_id,'paypal')){
     throw new Error('PayPal indisponible.')
@@ -64,9 +64,13 @@ export async function createPayPalOrderForPayment(
       .update({ payment_source: requestedMethod })
       .eq('id', payment.id)
       .eq('status', 'pending');
-    return { orderId: payment.paypal_order_id, amountUsd };
+    return { orderId: payment.paypal_order_id, amountUsd, checkoutUrl: await PayPalService.getApprovalUrl(payment.paypal_order_id) };
   }
 
+  const { data: claimed } = await supabase.from('payments').update({ provider: 'paypal' })
+    .eq('id', payment.id).eq('status', 'pending').eq('provider', payment.provider)
+    .eq('stripe_locked', false).is('paypal_order_id', null).select('id').maybeSingle();
+  if (!claimed) throw new Error('Ce paiement est déjà en cours.');
   const checkoutOrigin = 'https://pay.kobara.app';
   const order = await PayPalService.createOrder({
     paymentId: payment.id,
@@ -76,7 +80,7 @@ export async function createPayPalOrderForPayment(
     description: `Paiement Kobara ${payment.kobara_reference}`,
     payerName: payer?.name || payment.metadata?.customer_name,
     payerEmail: payer?.email || payment.metadata?.customer_email,
-    returnUrl: `${checkoutOrigin}/checkout/${payment.id}?paypal_return=1`,
+    returnUrl: `https://kobara.app/api/payments/paypal/return?payment_id=${encodeURIComponent(payment.id)}`,
     cancelUrl: `${checkoutOrigin}/checkout/${payment.id}?paypal_cancel=1`,
     environment: payment.environment === 'live' ? 'live' : 'test',
   });
@@ -118,10 +122,10 @@ export async function createPayPalOrderForPayment(
       .eq('id', payment.id)
       .maybeSingle();
     if (concurrent?.paypal_order_id) {
-      return { orderId: concurrent.paypal_order_id, amountUsd };
+      return { orderId: concurrent.paypal_order_id, amountUsd, checkoutUrl: await PayPalService.getApprovalUrl(concurrent.paypal_order_id) };
     }
     throw new Error("Impossible d'enregistrer l'ordre PayPal.");
   }
 
-  return { orderId: order.orderId, amountUsd };
+  return { orderId: order.orderId, amountUsd, checkoutUrl: order.checkoutUrl };
 }

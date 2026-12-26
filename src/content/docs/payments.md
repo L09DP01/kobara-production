@@ -157,13 +157,15 @@ Devise utilisée (`"HTG"` par défaut).
 ### `provider` *(string, optionnel)*
 Spécifie l'expérience de paiement que vous souhaitez offrir à votre client :
 
-* `"kobara"` **(Défaut, Recommandé)** : Redirige vers la page de *Kobara Checkout* unifié. Le client choisit librement parmi tous les moyens de paiement activés (MonCash, NatCash, Carte/PayPal).
-* `"card"` *(alias historique : `"carte"`)* : présélectionne les champs sécurisés de carte de débit ou crédit sur le checkout Kobara.
-* `"paypal"` : présélectionne la connexion au compte PayPal.
+* `"kobara"` **(Défaut, Recommandé)** : redirige vers le checkout hébergé Kobara. Le client choisit parmi les moyens activés et disponibles.
+* `"card"` *(alias : `"carte"`)* : pour un paiement intégré à votre site, créez le paiement puis une session et ouvrez la [modale sécurisée Kobara avec le SDK](/docs/direct-card), sans redirection ni rechargement de votre page. L'API retourne également une URL hébergée pour les intégrations qui choisissent ce parcours.
+* `"paypal"` : initialise un ordre PayPal et retourne directement son URL d'approbation officielle dans `data.checkout_url` ; voir [PayPal](/docs/paypal).
 * `"apple_pay"` : présélectionne Apple Pay lorsque le navigateur et l’appareil sont éligibles.
 * `"google_pay"` : présélectionne Google Pay lorsque le navigateur et l’appareil sont éligibles.
-* `"moncash"` : Redirige **directement** vers la page de paiement MonCash.
-* `"natcash"` : Redirige **directement** vers le paiement NatCash.
+* `"moncash"` : redirige vers le parcours de paiement MonCash retourné dans `data.checkout_url`.
+* `"natcash"` : redirige vers le parcours de paiement NatCash retourné dans `data.checkout_url`.
+
+Pour MonCash, NatCash, PayPal et le checkout unifié, utilisez l'URL retournée par Kobara telle quelle. Pour une carte intégrée à votre propre site, ouvrez la session avec le SDK à la place de la redirection. Dans tous les cas, conservez `data.id` et confirmez le règlement côté serveur avant de livrer la commande.
 
 Dans **Paramètres > Moyens de paiement > Taux de conversion HTG / USD**, un propriétaire autorisé au compte USD peut choisir le taux Kobara ou définir son propre taux (1 à 1 000 HTG pour 1 USD, quatre décimales maximum). Lors de la création d'une commande API ou d'une tentative sur un lien, Kobara verrouille le taux côté serveur. Aucun paramètre de requête ou métadonnée marchande ne peut le remplacer. Carte, Apple Pay, Google Pay et PayPal utilisent ce taux pour une commande HTG. Une commande déjà en USD n'est pas convertie ; MonCash, NatCash et les retraits ne changent pas.
 

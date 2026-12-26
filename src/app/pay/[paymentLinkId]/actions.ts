@@ -335,6 +335,10 @@ export async function processPayment(formData: FormData) {
       const { notifyPaymentCreated } = await import('@/lib/server/notifications');
       const { data: merchant } = await supabaseAdmin.from('merchants').select('email').eq('id', merchantId).single();
       if (merchant?.email && linkInfo.environment==='live') await notifyPaymentCreated(merchantId, merchant.email, grossAmount, 'HTG', payment.id);
+      if (paymentSource === 'paypal') {
+        const { createPayPalOrderForPayment } = await import('@/lib/server/payments/paypal-checkout');
+        return { redirectUrl: (await createPayPalOrderForPayment(payment.id, 'paypal')).checkoutUrl };
+      }
       return {paymentId:payment.id,paymentMethod:paymentSource}
     }
 

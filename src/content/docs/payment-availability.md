@@ -11,6 +11,6 @@ Dans les réglages marchands, les cartes, Apple Pay et Google Pay ont chacun leu
 N’annoncez pas Apple Pay ou Google Pay sur la seule base du modèle d’appareil, du navigateur ou de la réponse de création. Le compte de paiement, la devise, l’environnement, le domaine HTTPS et son enregistrement chez Stripe, les permissions de paiement de l’iframe et la configuration du portefeuille peuvent influer. Les boutons s’affichent seulement si l’option est autorisée et que Stripe la signale. Sans option carte ou portefeuille utilisable, la catégorie disparaît.
 
 En cas de panne fournisseur, même une option éligible peut échouer après sélection. Consultez les [erreurs](/docs/errors).
-PayPal n'est proposé que lorsque le compte marchand l'autorise et que la configuration serveur PayPal Live est disponible. L'absence de ces identifiants ne désactive pas le compte USD ni les cartes Stripe.
+PayPal est proposé uniquement lorsqu'il est autorisé et disponible pour votre compte. Si un moyen n'est pas disponible, utilisez un autre moyen retourné par Kobara.
 
 Stripe Link peut être proposé par le formulaire carte officiel, si Link est activé pour le compte Stripe et que le client est éligible. Il reste dans la modale carte des liens de paiement et des intégrations SDK, sans catégorie principale distincte.

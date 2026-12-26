@@ -12,6 +12,8 @@ curl --fail-with-body https://api.kobara.app/v1/payments \
 
 Le checkout affiche les catégories autorisées et disponibles : Carte bancaire, PayPal, MonCash et NatCash. Apple Pay et Google Pay apparaissent dans la modale Carte bancaire, et non comme catégories séparées. Consultez [Disponibilité](/docs/payment-availability) avant de filtrer les méthodes.
 
+PayPal, MonCash et NatCash utilisent leur parcours de redirection respectif. PayPal ouvre l'approbation officielle du fournisseur après Continuer ; seule la carte ouvre la modale sécurisée Kobara. Pour une redirection PayPal directe depuis l'API, consultez [PayPal](/docs/paypal).
+
 Les URL HTTPS facultatives `success_url` et `cancel_url` sont des destinations de navigation : enregistrez leurs origines si votre configuration l’exige, notamment si vous envoyez `payment_methods`. Une fermeture, un abandon ou un retour navigateur ne prouve pas un échec ni un succès. Votre serveur doit utiliser [la lecture du paiement et les webhooks signés](/docs/webhooks) avant de livrer. Si le paiement reste en attente, ne créez pas une nouvelle tentative sans vérifier la précédente.
 
 Pour une modale sur votre propre site, utilisez le [widget carte](/docs/direct-card).

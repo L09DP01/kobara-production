@@ -70,7 +70,7 @@ for (const method of methods) {
 }
 ```
 
-`card`, `apple_pay` et `google_pay` ouvrent le modal sécurisé Kobara. `moncash`, `natcash` et `paypal` ouvrent le checkout hébergé existant avec le moyen présélectionné ; le parcours fournisseur reste géré par le checkout. Cette version ne prétend pas initialiser directement les fournisseurs depuis le SDK.
+`card`, `apple_pay` et `google_pay` ouvrent le modal sécurisé Kobara. `moncash` et `natcash` ouvrent le checkout hébergé existant avec le moyen présélectionné. `paypal` initialise l'ordre PayPal côté serveur et redirige vers son URL officielle d'approbation. Aucun formulaire PayPal ne s'ouvre dans la modale carte.
 
 ## Modal propriétaire
 

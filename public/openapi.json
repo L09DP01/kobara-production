@@ -87,6 +87,7 @@
               "checkout_url": {
                 "type": "string",
                 "format": "uri",
+                "description": "Payment destination: official provider approval URL for PayPal, hosted checkout for Kobara, or the selected provider's payment route.",
                 "example": "https://pay.kobara.app/checkout/pay_123456"
               },
               "url": {
@@ -426,7 +427,7 @@
     "/v1/payments": {
       "post": {
         "summary": "Create a new payment",
-        "description": "Live creation; amount is in major units. Open the returned checkout_url. For an embedded card modal, create a checkout session and use the browser SDK.",
+        "description": "Live creation; amount is in major units. Open the returned checkout_url. With provider paypal, this is the official PayPal approval URL; with provider kobara, it is the unified hosted checkout. For an embedded card modal, create a checkout session and use the browser SDK.",
         "tags": [
           "Payments"
         ],
@@ -525,6 +526,7 @@
                             "checkout_url": {
                               "type": "string",
                               "format": "uri",
+                              "description": "Payment destination: official provider approval URL for PayPal, hosted checkout for Kobara, or the selected provider's payment route.",
                               "example": "https://pay.kobara.app/checkout/pay_123456"
                             },
                             "url": {
@@ -652,7 +654,7 @@
             "description": "Provider initialization unavailable"
           },
           "503": {
-            "description": "Redirect configuration unavailable"
+            "description": "Redirect configuration unavailable or PAYPAL_UNAVAILABLE (payment ID may already exist; verify it before retrying)"
           }
         }
       },

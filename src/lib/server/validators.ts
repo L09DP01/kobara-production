@@ -48,7 +48,7 @@ export const PaymentResponseSchema = z.object({
     paid_at: z.string().nullable(),
     provider: z.string().optional(),
     invoice_id: z.string().nullable().optional(),
-    checkout_url: z.string().url().openapi({ example: "https://pay.kobara.app/checkout/pay_123456" }),
+    checkout_url: z.string().url().openapi({ description: "Payment destination: official provider approval URL for PayPal, hosted checkout for Kobara, or the selected provider's payment route.", example: "https://pay.kobara.app/checkout/pay_123456" }),
     url: z.string().url().openapi({ description: "Backward-compatible alias of checkout_url", example: "https://pay.kobara.app/checkout/pay_123456" }),
     payment_url: z.string().url().openapi({ description: "Backward-compatible alias of checkout_url", example: "https://pay.kobara.app/checkout/pay_123456" }),
     paymentUrl: z.string().url().openapi({ description: "Backward-compatible alias of checkout_url", example: "https://pay.kobara.app/checkout/pay_123456" }),

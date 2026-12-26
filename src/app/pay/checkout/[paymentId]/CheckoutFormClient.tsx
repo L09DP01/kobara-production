@@ -1,11 +1,11 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Loader2, Lock, ShieldCheck } from 'lucide-react';
 import type { PaymentProviderConfig } from '@/types/payment-provider';
 import { getNatcashProcessor } from '@/lib/payment-routing';
 import { PaymentBrandMarks } from '@/components/payments/PaymentBrandMarks';
-import { PayPalExpandedCheckout, type PayPalCheckoutMethod } from './PayPalExpandedCheckout';
+import type { PayPalCheckoutMethod } from './PayPalExpandedCheckout';
 import { processUnifiedCheckout } from './actions';
 import { StripeCheckout } from '@/components/payments/StripeCheckout';
 import {useStripeWallets,type WalletConfig} from '@/components/payments/useStripeWallets'
@@ -32,7 +32,7 @@ type Eligibility = Record<PayPalCheckoutMethod, boolean>;
 const initialEligibility: Eligibility = { card: true, paypal: true, apple_pay: true, google_pay: true };
 
 function isPayPalMethod(value: CheckoutMethod): value is PayPalCheckoutMethod {
-  return ['card', 'paypal', 'apple_pay', 'google_pay'].includes(value);
+  return ['card', 'apple_pay', 'google_pay'].includes(value);
 }
 
 function initialSelection(value: string | undefined, enabled: boolean): CheckoutMethod {
@@ -65,17 +65,11 @@ export function CheckoutFormClient({
     if (enabledPaymentMethods.paypal) return 'paypal';
     return enabledPaymentMethods.apple_pay ? 'apple_pay' : 'google_pay';
   });
-  const [paypalReady, setPaypalReady] = useState(true);
-  const eligibility: Eligibility = {...initialEligibility, paypal:paypalReady, ...useStripeWallets(wallets)};
+  const eligibility: Eligibility = {...initialEligibility, ...useStripeWallets(wallets)};
   const cardAvailable=allowCardPayment&&cardCategoryAvailable(enabledPaymentMethods,eligibility);
   const [phone, setPhone] = useState(defaultPhone || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const onEligibilityChange = useCallback((next: Eligibility) => {
-    setPaypalReady(next.paypal);
-  }, []);
-  const onPayPalError = useCallback((message: string | null) => setError(message), []);
 
   const localMethods = useMemo(() => {
     const methods: Array<{ id: LocalMethod; title: string; subtitle: string; image: string }> = [];
@@ -138,18 +132,6 @@ export function CheckoutFormClient({
               </span>
               <PaymentBrandMarks method={option.id} />
             </label>
-            {selectedMethod === option.id && option.id==='paypal' && (
-              <div className="border-t border-white/10 bg-[#0A1120] p-4">
-                <PayPalExpandedCheckout
-                  paymentId={paymentId}
-                  selectedMethod={option.id}
-                  customerName={defaultName}
-                  customerEmail={defaultEmail}
-                  onEligibilityChange={onEligibilityChange}
-                  onError={onPayPalError}
-                />
-              </div>
-            )}
           </div>
         ))}
         {localMethods.map((option) => (
@@ -173,7 +155,7 @@ export function CheckoutFormClient({
       )}
 
       {!isPayPalMethod(selectedMethod) && (
-        <button type="submit" disabled={busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#F95005] text-sm font-bold text-white hover:bg-[#ff6420] disabled:opacity-50">
+        <button type="submit" disabled={busy || !hasAvailableMethod} className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#F95005] text-sm font-bold text-white hover:bg-[#ff6420] disabled:opacity-50">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />} Continuer
         </button>
       )}

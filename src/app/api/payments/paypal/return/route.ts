@@ -18,8 +18,10 @@ export async function GET(request: NextRequest) {
 
   const { data: payment } = await query.maybeSingle();
   if (!payment) return NextResponse.redirect(`${appUrl}/pay/error?error=payment_not_found`);
+  if (payment.environment !== 'live' || payment.provider !== 'paypal' || !payment.paypal_order_id || token !== payment.paypal_order_id) return NextResponse.redirect(`${appUrl}/pay/error?error=payment_context_invalid`);
   const successUrl = payment.success_url || `${appUrl}/pay/success?reference=${encodeURIComponent(payment.kobara_reference)}&amount=${encodeURIComponent(String(payment.amount))}`;
   if (payment.status === 'succeeded') return NextResponse.redirect(successUrl);
+  if (payment.status !== 'pending') return NextResponse.redirect(`${appUrl}/pay/error?error=payment_context_invalid`);
 
   const orderId = token || payment.paypal_order_id;
   if (!orderId) return NextResponse.redirect(`${appUrl}/pay/error?error=paypal_order_missing`);

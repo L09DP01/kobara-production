@@ -297,7 +297,7 @@ export class PayPalService {
           application_context: {
             brand_name: 'Kobara',
             locale: 'fr-FR',
-            landing_page: 'BILLING', // Ouvre directement le formulaire de carte ou PayPal
+            landing_page: 'LOGIN',
             user_action: 'PAY_NOW',
             return_url: returnUrl,
             cancel_url: cancelUrl,
@@ -310,7 +310,7 @@ export class PayPalService {
         const approveLink = order.links?.find((l: any) => l.rel === 'approve' || l.rel === 'payer-action')?.href;
         return {
           orderId: order.id,
-          checkoutUrl: approveLink || `${baseUrl}/checkoutnow?token=${order.id}`,
+          checkoutUrl: this.validateApprovalUrl(approveLink, order.id),
         };
       } else {
         const errorText = await res.text();
@@ -322,6 +322,22 @@ export class PayPalService {
   /**
    * Capture un ordre PayPal payé via /v2/checkout/orders/{id}/capture
    */
+  static validateApprovalUrl(value: unknown, orderId: string): string {
+    if (typeof value !== 'string') throw new Error('Lien PayPal indisponible.');
+    const url = new URL(value);
+    if (url.origin !== 'https://www.paypal.com' || url.username || url.password || url.searchParams.get('token') !== orderId) throw new Error('Lien PayPal invalide.');
+    return url.href;
+  }
+
+  static async getApprovalUrl(orderId: string): Promise<string> {
+    const accessToken = await this.getAccessToken();
+    if (!accessToken) throw new Error('PayPal indisponible.');
+    const res = await fetch(`${this.getApiBaseUrl()}/v2/checkout/orders/${encodeURIComponent(orderId)}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+    if (!res.ok) throw new Error('Ordre PayPal indisponible.');
+    const order = await res.json();
+    return this.validateApprovalUrl(order.links?.find((link: { rel: string }) => ['approve', 'payer-action'].includes(link.rel))?.href, orderId);
+  }
+
   static async captureOrder(orderId: string, isLive = true): Promise<PayPalCaptureResult> {
     void isLive;
     const accessToken = await this.getAccessToken();
