@@ -45,7 +45,7 @@ Le second argument est l'`Idempotency-Key`. Si vous l'omettez, le SDK en génèr
 
 `provider` accepte `kobara`, `moncash`, `moncash_web`, `moncash_ussd`, `natcash`, `natcash_web`, `natcash_ussd`, `card`, `carte`, `paypal`, `apple_pay` et `google_pay`.
 
-`kobara` laisse le client choisir sur le checkout unifié. `paypal` redirige directement vers PayPal ; les autres valeurs sélectionnent le parcours correspondant. Carte, PayPal, Apple Pay et Google Pay exigent l'activation du compte USD. Les données sensibles sont saisies uniquement dans les interfaces sécurisées appropriées.
+`kobara` laisse le client choisir sur le checkout unifié. `moncash`, `natcash` et `paypal` utilisent l'URL de redirection retournée. Pour `card` ou `carte`, créez une session et ouvrez la [modale carte Kobara via le SDK navigateur](/docs/direct-card). Carte, PayPal, Apple Pay et Google Pay exigent l'activation du compte USD. Ne transmettez pas de données de carte dans le payload SDK.
 
 ## Créer un retrait
 

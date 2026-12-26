@@ -12,7 +12,7 @@ Les domaines du widget ne se configurent pas dans un autre formulaire : ils prov
 
 ## Session serveur
 
-Le marchand utilise sa clé secrète Kobara côté serveur et l’origine HTTPS approuvée de sa boutique. Aucune clé Stripe, ni installation de Stripe.js par le marchand, n’est nécessaire.
+Le marchand utilise sa clé secrète Kobara côté serveur et l’origine HTTPS approuvée de sa boutique.
 
 `POST /v1/checkout/sessions` accepte actuellement un **payment_id existant**, pas un montant. Voici le corps du contrat :
 
@@ -31,7 +31,7 @@ La réponse contient `data.id`, `data.client_token`, `data.payment_id` et `data.
 
 ## Charger le SDK
 
-La distribution implémentée utilise le domaine existant de Kobara, et ne nécessite pas de supposer que `js.kobara.app` est déjà configuré :
+Chargez le SDK officiel Kobara :
 
 ```html
 <div id="kobara-payment-widget"></div>
@@ -50,7 +50,7 @@ const unmount = await kobara.widget.mount({
 });
 ```
 
-Cette version utilise le jeton de session, pas une clé API secrète ni une clé publique fictive. Les identifiants publics de widget ne sont pas des autorisations de paiement. Le serveur conserve le contrôle du paiement, du marchand, de l’origine, du montant et de l’environnement.
+Le navigateur utilise uniquement le jeton de session. Les identifiants publics de widget ne sont pas des autorisations de paiement. Le serveur conserve le contrôle du paiement, du marchand, de l’origine, du montant et de l’environnement.
 
 ## Configuration du widget
 
@@ -80,9 +80,9 @@ Pour un checkout personnalisé, `paymentMethods.list()` renvoie une entrée `car
 
 Le widget est personnalisable, pas la modale Kobara. Les portefeuilles éligibles apparaissent dans la modale, au-dessus du formulaire sécurisé si la saisie de carte est autorisée. Fermer la modale ne confirme rien. Après autorisation, Kobara vérifie le statut côté serveur ; un paiement encore en cours reste en attente et ne doit pas déclencher la livraison.
 
-Le contenu du modal est servi dans une iframe Kobara. Le marchand ne peut pas lui transmettre de couleurs, de police, de HTML, de JavaScript ou de formulaire carte personnalisé. La personnalisation du widget ne s’applique jamais au modal. Les champs sensibles sont des Stripe Elements. Le montant débité et sa conversion éventuelle sont obtenus du serveur et affichés avant confirmation.
+La modale sécurisée Kobara est isolée de la page du marchand. La personnalisation du widget ne s’applique jamais à la modale. Le montant débité et sa conversion éventuelle sont affichés avant confirmation. Les informations de carte ne transitent pas par le serveur du marchand.
 
-Les wallets sont interrogés via Stripe Express Checkout dans le contexte Kobara. Un iPhone seul ne garantit pas la disponibilité d’Apple Pay. Vérifiez le navigateur, Wallet, la devise, l’activation Stripe et l’enregistrement du domaine **kobara.app**, où se trouve l’iframe. Conservez aussi l’enregistrement de **pay.kobara.app** pour les checkouts hébergés. Les portefeuilles intégrés exigent un navigateur compatible avec les paiements en iframe et la permission `payment`.
+Kobara détecte automatiquement les portefeuilles disponibles. Un iPhone seul ne garantit pas la disponibilité d’Apple Pay. Vérifiez que votre domaine de boutique est autorisé, que les moyens sont activés et que le navigateur et le portefeuille du client sont compatibles.
 
 ## Événements et vérification
 
@@ -107,4 +107,4 @@ Ces fonctions d’interface (`showError`, `showVerification`, `verifyOrderOnYour
 
 Les sessions peuvent être associées à des paiements `test` ou `live` et ne mélangent pas leurs données. Leur authentification accepte explicitement les clés de test, sans modifier le comportement Live de l’API historique. Cette version ne transforme pas l’API historique de création en API Sandbox : créez le paiement test via les parcours Sandbox existants. Ne documentez pas une nouvelle API de création Sandbox tant qu’elle n’a pas été validée.
 
-Les tests de protocole local ne constituent pas un paiement Stripe réel. Avant mise en production, exécutez les scénarios carte, refus, 3DS, wallets sur appareils compatibles, fermeture et reprise, notification signée et rapprochement avec vos propres clés Sandbox. Aucun débit Live n’est nécessaire pour ces vérifications.
+Avant mise en production, testez les scénarios carte, refus, authentification bancaire, portefeuilles sur appareils compatibles, fermeture et reprise, notification signée et rapprochement dans votre environnement Sandbox. Aucun débit Live n’est nécessaire pour ces vérifications.

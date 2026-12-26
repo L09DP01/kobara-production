@@ -46,7 +46,7 @@ Sans `idempotency_key`, le SDK génère une UUID. Fournissez une clé stable pou
 
 `provider` accepte `kobara`, `moncash`, `moncash_web`, `moncash_ussd`, `natcash`, `natcash_web`, `natcash_ussd`, `card`, `carte`, `paypal`, `apple_pay` et `google_pay`.
 
-`kobara` ouvre le checkout unifié. Une autre valeur présélectionne le moyen correspondant, sous réserve qu'il soit actif pour le marchand et globalement disponible. Les moyens internationaux nécessitent un compte USD actif. Les données sensibles sont saisies sur le checkout Kobara, jamais dans le payload SDK.
+`kobara` ouvre le checkout unifié. `moncash`, `natcash` et `paypal` utilisent l'URL de redirection retournée. Pour `card` ou `carte`, créez une session et ouvrez la [modale carte Kobara via le SDK navigateur](/docs/direct-card). Les moyens internationaux nécessitent un compte USD actif et le moyen disponible. Ne transmettez pas les données sensibles dans le payload SDK.
 
 ## Créer un retrait
 

@@ -58,15 +58,16 @@ curl -X POST https://api.kobara.app/v1/payments \
 
 > **💡 Tip : Le champ `provider`**
 > - `"kobara"` **(défaut)** : Page de checkout unifiée; le client choisit parmi les moyens actifs.
-> - `"moncash"` : Redirige directement vers MonCash.
-> - `"natcash"` : Redirige directement vers NatCash.
-> - `"card"`, `"paypal"`, `"apple_pay"`, `"google_pay"` : Présélectionne un moyen international si le compte USD et le moyen sont actifs.
+> - `"moncash"` : ouvre le parcours MonCash via l'URL retournée.
+> - `"natcash"` : ouvre le parcours NatCash via l'URL retournée.
+> - `"paypal"` : redirige vers PayPal via l'URL retournée.
+> - `"card"` ou `"carte"` : ouvre la [modale carte Kobara](/docs/direct-card) sur votre site après création d'une session SDK. Apple Pay et Google Pay y sont proposés selon leur disponibilité.
 >
 > Si vous ne spécifiez pas de `provider`, le défaut est `"kobara"`.
 
 ### Réponse
 
-L'API retourne un identifiant et une URL `checkout_url`. Redirigez le client vers cette URL pour terminer le paiement sur le checkout hébergé Kobara.
+L'API retourne un identifiant et une URL `checkout_url`. Pour `kobara`, le client est redirigé vers le checkout hébergé Kobara. Pour MonCash, NatCash et PayPal, utilisez l'URL retournée sans la reconstruire. Pour une modale carte intégrée, utilisez le [SDK](/docs/payment-sdk) au lieu de rediriger.
 
 ```json
 {
@@ -85,7 +86,7 @@ L'API retourne un identifiant et une URL `checkout_url`. Redirigez le client ver
 
 Ne vous fiez pas uniquement à la page de succès (`success_url`) pour valider la commande d'un client. Le client pourrait fermer son navigateur trop tôt.
 
-Vous devez configurer un **Webhook** pour que Kobara notifie votre serveur dès que le paiement est réellement confirmé (que ce soit via MonCash ou NatCash).
+Vous devez configurer un **Webhook** pour que Kobara notifie votre serveur dès que le paiement est réellement confirmé, quel que soit le moyen utilisé.
 
 1. Allez dans **Dashboard > Webhooks**.
 2. Ajoutez l'URL de votre serveur (ex: `https://api.votre-site.com/webhooks/kobara`).
@@ -94,9 +95,13 @@ Vous devez configurer un **Webhook** pour que Kobara notifie votre serveur dès 
 ```json
 {
   "event_type": "payment.succeeded",
+  "environment": "live",
   "data": {
-    "payment_id": "pay_9a8b7c6d5e4f",
+    "id": "pay_9a8b7c6d5e4f",
     "amount": 2500,
+    "currency": "HTG",
+    "status": "succeeded",
+    "environment": "live",
     "net_amount": 2427.50,
     "metadata": {
       "order_id": "ORD-12345"
@@ -104,7 +109,7 @@ Vous devez configurer un **Webhook** pour que Kobara notifie votre serveur dès 
   }
 }
 ```
-*Dès que vous recevez ce Webhook, vous pouvez marquer la commande comme "Payée" dans votre base de données !*
+Avant de marquer la commande comme payée, vérifiez la signature du webhook, son environnement, l'identifiant du paiement, le montant, la devise et le statut. Traitez chaque confirmation une seule fois. Voir [la vérification des webhooks](/docs/webhooks).
 
 ---
 

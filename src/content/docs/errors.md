@@ -49,7 +49,3 @@ Pour un refus confirmé, invitez le client à corriger sa carte ou à choisir un
 ## Retraits
 
 Les retraits utilisent une autre enveloppe, avec notamment `SECRET_API_KEY_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `RATE_LIMIT_EXCEEDED`, `IDEMPOTENCY_KEY_CONFLICT` et `INTERNAL_ERROR`. Les refus de compte, de solde et de fournisseur dépendent du résultat du traitement. Consultez [Retraits](/docs/withdrawals) ; après une réponse ambiguë, n’utilisez pas une nouvelle clé avant rapprochement.
-
-## À uniformiser dans une évolution séparée
-
-Codes stables d’authentification et de validation, séparation explicite des erreurs d’origine/jeton/expiration, codes carte et minimums documentés, et erreurs SDK structurées. Ces changements exigent une approbation backend ; aucun nouveau code d’erreur n’est introduit ici.

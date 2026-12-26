@@ -10,17 +10,7 @@ Ils sont essentiels pour :
 * envoyer une notification ;
 * synchroniser votre système.
 
-Les événements webhook sont enregistrés dans :
-
-```txt
-webhook_events
-```
-
-et les endpoints dans :
-
-```txt
-webhook_endpoints
-```
+Retrouvez les événements et l'historique des livraisons dans votre dashboard Kobara.
 
 ---
 
@@ -265,11 +255,7 @@ Si votre serveur ne répond pas correctement :
 
 Une livraison échouée apparaît dans les logs du dashboard. Utilisez l’action **Renvoyer** pour la relancer vers le même endpoint et dans le même environnement.
 
-Les relances sont enregistrées dans :
-
-```txt
-webhook_events.retry_count
-```
+Consultez l'historique des relances dans votre dashboard.
 
 ---
 

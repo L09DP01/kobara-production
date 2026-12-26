@@ -12,6 +12,6 @@ Vérifiez l’éligibilité du compte et les moyens autorisés, les origines HTT
 
 ## Frais et limites carte
 
-Le code applique par défaut **3,5 % + 0,80 USD**, sauf surcharge de configuration. Le forfait de **1 USD** n’a pas été confirmé pour la production. Le brut est le montant traité ; les frais sont déduits pour obtenir le net marchand. Pour un montant HTG traité en USD, le serveur applique le taux configuré, sans taux public fixe à répliquer. Le montant traité et la conversion éventuelle sont affichés avant confirmation.
+Consultez les conditions tarifaires applicables à votre compte dans le dashboard Kobara. Le brut est le montant traité ; les frais sont déduits pour obtenir le net marchand. Pour un montant HTG traité en USD, Kobara applique le taux de conversion associé au paiement. Le montant traité et la conversion éventuelle sont affichés avant confirmation.
 
 Le montant traité doit dépasser les frais et respecter les contraintes du prestataire, les limites du plan et celles du compte. Ne supposez pas de minimum universel. Les estimations de création ne remplacent pas les montants confirmés.

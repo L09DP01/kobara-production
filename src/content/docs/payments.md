@@ -12,14 +12,19 @@ Cette API permet de :
 * recevoir les confirmations webhook signées HMAC ;
 * synchroniser les transactions et soldes avec votre dashboard Kobara.
 
-Toutes les transactions créées via cette API sont enregistrées dans la table `payments` avec référence unique, montants bruts, frais et montants nets.
+Chaque paiement possède un identifiant et une référence permettant de consulter son statut, son montant et ses frais dans Kobara.
 
 ---
 
 ## Choisir le parcours
 
-- [Checkout hébergé unifié](/docs/hosted-checkout) : `provider: "kobara"` puis navigation vers `data.checkout_url`.
-- [Widget carte intégré](/docs/direct-card) ou [bouton personnalisé](/docs/custom-payment-button) : créez le paiement puis une session et ouvrez la modale avec le SDK navigateur.
+| `provider` | Parcours du client |
+| --- | --- |
+| `moncash` | [MonCash](/docs/moncash-api) : redirection vers `data.checkout_url`. |
+| `natcash` | [NatCash](/docs/natcash-api) : redirection vers `data.checkout_url`. |
+| `paypal` | [PayPal](/docs/paypal) : redirection vers la page d'approbation PayPal retournée. |
+| `card` ou `carte` | [Carte](/docs/direct-card) : ouverture de la modale Kobara sur votre site grâce au SDK. |
+| `kobara` | [Checkout hébergé unifié](/docs/hosted-checkout) : redirection vers `data.checkout_url` pour choisir un moyen disponible. |
 - [Disponibilité des méthodes](/docs/payment-availability) et [contrat OpenAPI](https://docs.kobara.app/openapi.json).
 
 ## Widget historique de redirection
@@ -45,7 +50,7 @@ Le widget ne collecte pas les numéros de carte. Pour une commande déjà créé
 
 Activez **Carte bancaire** dans les moyens de paiement du dashboard et terminez la configuration du compte USD si elle est requise. Vérifiez que la clé API et les moyens activés correspondent à l'environnement test ou live. Configurez un endpoint webhook et conservez son secret côté serveur.
 
-Depuis votre backend, créez le paiement avec le montant calculé à partir de votre commande, puis redirigez le navigateur vers `data.checkout_url`. Avec `provider: "card"`, Kobara présélectionne la carte sur son checkout. Le client saisit sa carte dans les champs sécurisés du checkout, jamais sur votre serveur.
+Pour un paiement carte intégré, créez le paiement depuis votre serveur avec `provider: "card"`, puis créez une session et ouvrez la modale Kobara avec le SDK. Le client reste sur votre site. Suivez le [guide complet de paiement carte](/docs/direct-card) et le [bouton personnalisé](/docs/custom-payment-button). Une intégration qui préfère le checkout hébergé peut utiliser `data.checkout_url` à la place.
 
 ```js
 // Côté serveur. order.id doit identifier une seule tentative de paiement.
@@ -71,12 +76,12 @@ async function createCardPayment(order) {
   if (!response.ok || !result.data?.checkout_url) {
     throw new Error("Création du paiement impossible");
   }
-  // Enregistrer result.data.id avec la commande avant la redirection.
+  // Enregistrer result.data.id avec la commande avant de créer la session SDK.
   return { paymentId: result.data.id, checkoutUrl: result.data.checkout_url };
 }
 ```
 
-Configurez les domaines de retour autorisés pour votre marchand. En cas de coupure, réessayez avec la même clé et le même corps pour la même tentative. Ne créez pas une nouvelle tentative tant que le résultat de la précédente est inconnu. Les portefeuilles peuvent être présélectionnés avec `apple_pay` ou `google_pay` si disponibles.
+Pour la modale, utilisez `paymentId` dans la création de session décrite dans le [guide SDK](/docs/payment-sdk), puis appelez `kobara.payments.start({ method: 'card' })`. Configurez les domaines de retour autorisés pour votre marchand. En cas de coupure, réessayez avec la même clé et le même corps pour la même tentative. Ne créez pas une nouvelle tentative tant que le résultat de la précédente est inconnu. Apple Pay et Google Pay sont proposés dans la modale lorsque disponibles.
 
 Ne validez pas une commande sur la seule redirection vers `success_url`. Configurez le webhook de l'environnement concerné, vérifiez `Kobara-Signature` sur le corps HTTP brut avec le secret de cet endpoint et contrôlez le timestamp. Pour `payment.succeeded`, vérifiez la référence, l'environnement, le montant et la devise attendus, puis marquez la commande payée une seule fois. Le montant de règlement peut être en USD : comparez-le au devis enregistré. Voir [la vérification HMAC et l'exemple serveur](https://docs.kobara.app/docs/webhooks).
 

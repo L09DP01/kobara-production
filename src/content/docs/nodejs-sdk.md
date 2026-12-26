@@ -50,14 +50,14 @@ Si `idempotencyKey` est omise, le SDK génère une UUID. Pour relancer une requ�
 | Valeur `provider` | Comportement |
 | --- | --- |
 | `kobara` | Checkout unifié; le client choisit parmi les moyens actifs. |
-| `moncash`, `moncash_web`, `moncash_ussd` | Présélection MonCash. |
-| `natcash`, `natcash_web`, `natcash_ussd` | Présélection NatCash. |
-| `card` ou `carte` | Présélection carte bancaire. |
-| `paypal` | Présélection PayPal. |
+| `moncash`, `moncash_web`, `moncash_ussd` | Redirection vers le parcours MonCash retourné. |
+| `natcash`, `natcash_web`, `natcash_ussd` | Redirection vers le parcours NatCash retourné. |
+| `card` ou `carte` | [Modale carte Kobara](/docs/direct-card) avec une session et le SDK navigateur. |
+| `paypal` | Redirection vers la page d'approbation PayPal retournée. |
 | `apple_pay` | Présélection Apple Pay sur les appareils compatibles. |
 | `google_pay` | Présélection Google Pay sur les appareils compatibles. |
 
-Une présélection internationale fonctionne seulement si ce moyen et le compte USD du marchand sont actifs. Les données de carte et de portefeuille sont saisies sur le checkout Kobara, jamais dans le payload SDK.
+Les moyens internationaux nécessitent un compte USD actif et le moyen autorisé. Utilisez `data.checkout_url` pour les redirections, ou une session SDK pour ouvrir la modale carte sur votre site. Ne transmettez pas les données de carte dans le payload SDK.
 
 ## Créer un retrait
 

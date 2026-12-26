@@ -48,7 +48,7 @@ Le SDK génère une clé d'idempotence si elle n'est pas fournie. Une clé expli
 
 Les valeurs acceptées sont `kobara`, `moncash`, `moncash_web`, `moncash_ussd`, `natcash`, `natcash_web`, `natcash_ussd`, `card`, `carte`, `paypal`, `apple_pay` et `google_pay`.
 
-`kobara` affiche les moyens actifs sur le checkout unifié. Une valeur précise présélectionne ce moyen. Les moyens internationaux dépendent de leur activation pour le marchand et d'un compte USD actif.
+`kobara` ouvre le checkout unifié. `moncash`, `natcash` et `paypal` utilisent l'URL de redirection retournée. Pour `card` ou `carte`, créez une session et ouvrez la [modale carte Kobara via le SDK navigateur](/docs/direct-card) sans recharger votre site. Les moyens internationaux dépendent de leur disponibilité et d'un compte USD actif.
 
 ## Créer un retrait
 
