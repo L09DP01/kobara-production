@@ -6,6 +6,8 @@ import {
 import { createAdminClient } from "@/utils/supabase/admin";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { after } from "next/server";
+import { processUsdActivationNotices } from '@/lib/server/messaging/usd-activation-notices';
 
 const PaymentProviderUpdateSchema = z.object({
   active_provider: z.enum(["bazik", "paym"]).optional(),
@@ -50,6 +52,12 @@ export async function POST(request: NextRequest) {
 
     const currentConfig = await getPaymentProviderConfig();
     const updatedConfig = await updatePaymentProviderConfig(body, adminEmail);
+    if (body.paypal_global_enabled === true && updatedConfig.paypal_global_enabled) {
+      after(async () => {
+        try { await processUsdActivationNotices(10); }
+        catch { console.error('[USD Activation] Notice batch unavailable; scheduled worker will retry pending notices.'); }
+      });
+    }
 
     // Audit log
     try {

@@ -4,6 +4,8 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { revalidatePath } from "next/cache";
 import { sendEmail } from '@/lib/server/mail';
+import { after } from 'next/server';
+import { processUsdActivationNotices } from '@/lib/server/messaging/usd-activation-notices';
 
 export async function toggleMerchantPayPal(merchantId: string, enabled: boolean) {
   try {
@@ -59,6 +61,10 @@ export async function toggleMerchantPayPal(merchantId: string, enabled: boolean)
     revalidatePath(`/system-core/merchants/${merchantId}`);
     revalidatePath('/dashboard');
     revalidatePath('/dashboard/withdrawals');
+    if (enabled) after(async () => {
+      try { await processUsdActivationNotices(10); }
+      catch { console.error('[USD Activation] Notice batch unavailable; scheduled worker will retry pending notices.'); }
+    });
     return { success: true, enabled };
   } catch (error: unknown) {
     console.error('[SystemCore] toggleMerchantPayPal error:', error);
