@@ -86,7 +86,7 @@ export function decideKycStatus(signals: KycSignals): KycDecision {
   if (signals.liveness_score >= 80) score += 20;
   if (!signals.duplicate_document) score += 5;
 
-  // 3. Évaluation de la qualité & analyse IA Gemini
+  // 3. Évaluation de la qualité et analyse IA (champ historique gemini_review)
   if (signals.document_quality_score < 70) {
     requiresManualReview = true;
     reasons.push("Qualité du document insuffisante");

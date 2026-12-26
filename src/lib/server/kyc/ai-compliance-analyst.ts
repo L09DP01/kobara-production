@@ -1,8 +1,7 @@
 import 'server-only';
 
 import { createAdminClient } from '@/utils/supabase/admin';
-import { generateText } from 'ai';
-import { google } from '@ai-sdk/google';
+import { generateText, openAIKey, openAIModel } from '@/lib/server/openai';
 import { sendEmail } from '@/lib/server/mail';
 
 export interface AIComplianceInput {
@@ -90,16 +89,16 @@ export class AIComplianceAnalyst {
 
     // 2. Appel du modèle IA avec isolation des pannes
     try {
-      if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY && !process.env.GEMINI_API_KEY) {
-        throw new Error("Clé API Gemini non configurée. Utilisation du moteur d'analyse déterministe.");
+      if (!openAIKey()) {
+        throw new Error("Clé API OpenAI non configurée. Utilisation du moteur d'analyse déterministe.");
       }
 
       const prompt = AIComplianceAnalyst.buildPrompt(input);
 
       const { text } = await generateText({
-        model: google(process.env.COMPLIANCE_AI_MODEL || 'gemini-2.5-pro'),
+        model: openAIModel('COMPLIANCE_AI_MODEL', 'gpt-6.1-terra'),
         prompt,
-        temperature: 0.1, // Température minimale pour un rendu 100% factuel et déterministe
+
       });
 
       const cleanJson = text.replace(/```json/g, '').replace(/```/g, '').trim();

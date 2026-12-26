@@ -1,5 +1,4 @@
-import { generateObject } from 'ai';
-import { google } from '@ai-sdk/google';
+import { generateText, openAIModel } from '@/lib/server/openai';
 import { z } from 'zod';
 
 export interface ParsedNatcashSMS {
@@ -38,9 +37,7 @@ export async function parseNatcashSMS(rawMessage: string): Promise<ParsedNatcash
     }
 
     // 2. Fallback to AI (if format changed or didn't match perfectly)
-    const { object } = await generateObject({
-      model: google('gemini-1.5-pro'),
-      schema: z.object({
+    const schema = z.object({
         amount: z.number().nullable().describe("Le montant transféré, sans la devise ni les virgules"),
         currency: z.string().nullable().describe("La devise, ex: HTG"),
         senderName: z.string().nullable().describe("Le nom de l'expéditeur, ex: WILKENS FLEURINORD"),
@@ -50,8 +47,9 @@ export async function parseNatcashSMS(rawMessage: string): Promise<ParsedNatcash
         referenceCode: z.string().nullable().describe("Le contenu ou code de référence, ex: 3327 ou KBR7M2X9. Null si non trouvé."),
         balance: z.number().describe("Le nouveau solde du compte après transfert, sans virgules"),
         transCode: z.string().describe("Le code de transaction unique ou TransCode, ex: 26062687621075")
-      }),
-      prompt: `Extrais les informations de ce SMS de transfert NatCash Haïti. 
+      });
+    const { text } = await generateText({ model: openAIModel('NATCASH_SMS_AI_MODEL'), json: true,
+      prompt: `Extrais les informations de ce SMS de transfert NatCash Haïti. Réponds uniquement avec un objet JSON contenant les champs amount, currency, senderName, senderPhone, date, time, referenceCode, balance, transCode. N'invente aucune valeur.
       ATTENTION : Le message peut contenir des erreurs d'encodage (ex: "re??u" au lieu de "reçu", caractères bizarres) ou être tronqué (se terminant par "...").
       Ignore ces erreurs et extrais le maximum de données. S'il manque des informations, mets simplement null.
       S'il s'agit d'un message qui n'a absolument rien à voir avec NatCash, lève une erreur.
@@ -60,9 +58,9 @@ export async function parseNatcashSMS(rawMessage: string): Promise<ParsedNatcash
       "${rawMessage}"`
     });
 
-    return object as ParsedNatcashSMS;
+    return schema.parse(JSON.parse(text));
   } catch (error) {
-    console.error("Erreur de parsing IA SMS:", error);
+    console.error("Erreur de parsing IA SMS", { type: error instanceof Error ? error.name : "unknown" });
     return null;
   }
 }

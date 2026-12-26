@@ -23,7 +23,7 @@ Renseignez les valeurs dans les variables et secrets du Worker de production. Ne
 ## Diagnostic et intervention
 
 1. Un administrateur autorisé ouvre System Logs > Analyser les journaux. Le diagnostic compare les états de connexion et les niveaux de gravité sur des échantillons de la dernière heure.
-2. Pour la synthèse IA, configurez le secret `GEMINI_API_KEY` (ou `GOOGLE_GENERATIVE_AI_API_KEY`). Le modèle est configurable par `LOG_DIAGNOSTIC_AI_MODEL`. Sans IA, les compteurs restent visibles. Aucun message brut n'est envoyé au modèle.
+2. Pour la synthèse IA, configurez le secret `OPENAI_API_KEY`. Le modèle est configurable par `LOG_DIAGNOSTIC_AI_MODEL` (gpt-6-luna par défaut). Sans IA, les compteurs restent visibles. Aucun message brut n'est envoyé au modèle.
 3. En cas de signal critique, ouvrez le journal de la source et notez l'heure, le service et l'identifiant de requête lorsqu'il est disponible. Comparez avec le dernier déploiement et l'état du service chez le fournisseur. Une coïncidence ne suffit pas à confirmer la cause.
 4. Si des paiements ou retraits sont touchés, vérifiez leur état auprès du fournisseur avant tout rejeu ou changement de statut. Escaladez au responsable de garde, puis vérifiez la reprise sur les événements récents.
 

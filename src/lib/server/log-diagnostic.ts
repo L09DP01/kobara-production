@@ -1,6 +1,5 @@
 import 'server-only';
-import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { generateText } from 'ai';
+import { generateText, openAIKey, openAIModel } from '@/lib/server/openai';
 import { aiChatLimiter } from '@/lib/server/security/rate-limit';
 import { readProviderLogs } from './observability';
 
@@ -17,15 +16,15 @@ export async function diagnoseLogs(adminId: string, internal: { level: string; c
       .filter(row => Date.parse(row.created_at) >= Date.now() - 3600000).map(row => row.level)),
     ...results.map((result, i) => summarize(i === 0 ? 'Supabase' : 'Cloudflare', result.state, result.rows.map(row => row.level))),
   ];
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  const apiKey = openAIKey();
   let advice = '';
   if (apiKey && signals.some(s => s.state !== 'ok' || s.errors || s.critical || s.warnings)) {
     try {
       const budget = await aiChatLimiter.limit(`log-diagnostic:${adminId}`);
       if (budget.success) {
-        const google = createGoogleGenerativeAI({ apiKey });
+
         const result = await generateText({
-          model: google(process.env.LOG_DIAGNOSTIC_AI_MODEL || 'gemini-2.5-flash'),
+          model: openAIModel('LOG_DIAGNOSTIC_AI_MODEL', 'gpt-6-luna'),
           maxTokens: 600,
           abortSignal: AbortSignal.timeout(8000),
           system: 'Résume en français les signaux observés en trois phrases maximum. Les compteurs sont des échantillons. Ne déduis aucune cause certaine. Propose uniquement des vérifications en lecture seule dans le journal concerné. Ne propose aucune modification ni commande.',

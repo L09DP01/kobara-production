@@ -5,7 +5,7 @@ Le système "Risk Watcher" de Kobara est une solution de monitoring des transact
 
 ## Composants Principaux
 1. **Moteur Système (Hardcoded)** : Détecte les anomalies techniques (abus d'API, pics de volume, tentatives de connexion répétées).
-2. **Moteur IA (Gemini)** : Analyse les Conditions Générales d'Utilisation (CGU) et génère des règles de détection automatiquement pour s'assurer que le code respecte les termes légaux mis à jour.
+2. **Moteur IA (OpenAI)** : Analyse les Conditions Générales d'Utilisation (CGU) et propose des règles de détection pour examen.
 3. **Tableau de Bord Admin** : Permet à l'équipe Compliance d'intervenir en cas d'alertes et de valider les règles suggérées par l'IA.
 
 ## Guide de Déploiement
@@ -21,7 +21,8 @@ SUPABASE_SERVICE_ROLE_KEY="ey..."
 
 # Configuration Risk & IA
 CRON_SECRET="secret-pour-proteger-la-route-cron"
-GOOGLE_GENERATIVE_AI_API_KEY="votre_cle_api_google_gemini"
+OPENAI_API_KEY=
+CGU_ANALYSIS_MODEL=gpt-6.1-terra
 
 # Configuration Redis (Upstash) - Optionnel mais recommandé pour les compteurs
 UPSTASH_REDIS_REST_URL="..."
@@ -53,6 +54,6 @@ Assurez-vous que l'utilisateur test possède bien le champ `role` défini à `ad
 ## Cycle de vie d'une règle IA
 1. L'équipe Légal met à jour les CGU.
 2. Un administrateur va dans **Moteur CGU (IA)** et uploade le nouveau texte.
-3. Gemini analyse le document et extrait les obligations du marchand (ex: "Interdiction de vendre des cryptomonnaies").
+3. OpenAI analyse le document et extrait les obligations du marchand pour examen.
 4. L'IA crée des règles d'alerte en attente de validation (statut `pending_review`).
 5. L'équipe Compliance valide les règles. Celles-ci deviennent actives (`active`) et sont intégrées au score de risque global des marchands.

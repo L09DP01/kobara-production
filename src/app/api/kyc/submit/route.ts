@@ -1,3 +1,5 @@
+import { documentReviewEnabled } from '@/lib/server/openai';
+import { reviewKycDocuments } from '@/lib/server/kyc/document-review';
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { auth } from "@/auth";
@@ -44,68 +46,17 @@ export async function POST(request: NextRequest) {
     }
 
     // Prepare signals for Decision Engine
-    let geminiReview = {};
-    const geminiKey = process.env.GEMINI_API_KEY;
-    
-    // Check missing docs
+    let documentReview: NonNullable<KycSignals['gemini_review']> = { recommended_status: 'in_review' };
     const missingDocs = !profile.document_front_url || !profile.selfie_url || (!profile.document_back_url && profile.document_type === 'national_id');
-
-    if (!missingDocs && geminiKey) {
-      // Fetch files to send to Gemini for review
+    if (!missingDocs && documentReviewEnabled()) {
       try {
-        const { data: frontData } = await supabase.storage.from('kyc_documents').download(profile.document_front_url);
-        const { data: selfieData } = await supabase.storage.from('kyc_documents').download(profile.selfie_url);
-        
-        let backData = null;
-        if (profile.document_back_url) {
-          const { data: bData } = await supabase.storage.from('kyc_documents').download(profile.document_back_url);
-          backData = bData;
+        const { data: front } = await supabase.storage.from('kyc_documents').download(profile.document_front_url);
+        const back = profile.document_back_url ? (await supabase.storage.from('kyc_documents').download(profile.document_back_url)).data : null;
+        if (front && (!profile.document_back_url || back)) {
+          documentReview = await reviewKycDocuments(back ? [front, back] : [front]) ?? documentReview;
         }
-
-        if (frontData && selfieData) {
-          const frontBase64 = Buffer.from(await frontData.arrayBuffer()).toString('base64');
-          const selfieBase64 = Buffer.from(await selfieData.arrayBuffer()).toString('base64');
-          
-          const parts = [
-            { text: `Tu es un assistant d’analyse KYC pour Kobara.
-Tu dois absolument REJETER si les images fournies ne sont pas de vrais documents d'identité ou ne contiennent pas de visage humain clair pour le selfie.
-Si tu détectes une photo d'objet aléatoire, de paysage, ou quoi que ce soit d'autre qu'un document officiel et un selfie, ton 'recommended_status' DOIT être 'rejected'.
-Si les documents sont valides mais que la qualité est moyenne ou qu'il y a un doute, retourne 'in_review'.
-Si tout est parfait, retourne 'approved'.
-Retourne uniquement :
-{
-  "risk_level": "low|medium|high|critical",
-  "recommended_status": "approved|in_review|rejected",
-  "confidence": 0.0,
-  "observations": [],
-  "inconsistencies": [],
-  "missing_checks": [],
-  "admin_summary": "",
-  "suggested_next_steps": []
-}` },
-            { inline_data: { mime_type: "image/jpeg", data: frontBase64 } },
-            { inline_data: { mime_type: "image/jpeg", data: selfieBase64 } }
-          ];
-
-          if (backData) {
-            const backBase64 = Buffer.from(await backData.arrayBuffer()).toString('base64');
-            parts.push({ inline_data: { mime_type: "image/jpeg", data: backBase64 } });
-          }
-
-          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts }] })
-          });
-
-          const json = await response.json();
-          if (json.candidates && json.candidates[0].content.parts[0].text) {
-            let text = json.candidates[0].content.parts[0].text.replace(/```json/g, '').replace(/```/g, '').trim();
-            geminiReview = JSON.parse(text);
-          }
-        }
-      } catch (err) {
-        console.error("Gemini Assistant Error:", err);
+      } catch {
+        console.warn('OpenAI document review unavailable; manual review required');
       }
     }
 
@@ -121,13 +72,13 @@ Retourne uniquement :
       name_match_score: 85,
       selfie_present: !!profile.selfie_url,
       face_detected: true,
-      face_match_score: 85, // Gemini could provide this in real life, mocked here
+      face_match_score: 0, // No biometric verification is supplied by document review
       liveness_score: profile.liveness_score || 0,
       duplicate_document: false,
       duplicate_phone: false,
       duplicate_selfie: false,
       risk_score: 0,
-      gemini_review: geminiReview
+      gemini_review: documentReview
     };
 
     const decision = decideKycStatus(signals);
@@ -135,7 +86,7 @@ Retourne uniquement :
     // Prepare update
     const updatePayload: any = {
       status: decision.status,
-      gemini_review: geminiReview,
+      gemini_review: { ...profile.gemini_review, ...documentReview },
       backend_decision: decision,
       risk_score: decision.score,
       rejection_reason: decision.reasons.join(' | ')
@@ -185,7 +136,7 @@ Retourne uniquement :
         status: decision.status as 'approved' | 'in_review',
         score: decision.score,
         reasons: decision.reasons,
-        geminiSummary: (geminiReview as any)?.admin_summary,
+        aiSummary: documentReview.admin_summary,
       });
     } catch (adminMailErr) {
       console.error("Failed to send admin KYC notification:", adminMailErr);

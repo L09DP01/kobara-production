@@ -173,7 +173,7 @@ export async function notifyAdminKycSubmission(params: {
   status: 'approved' | 'in_review';
   score?: number;
   reasons?: string[];
-  geminiSummary?: string;
+  aiSummary?: string;
 }) {
   const adminEmail = process.env.ADMIN_EMAIL || process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@kobara.app';
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://kobara.app';
@@ -200,7 +200,7 @@ Document   : ${params.documentType || 'Pièce d\'identité'}
 Statut KYC : ${isManualReview ? 'EN ATTENTE D\'EXAMEN MANUEL' : 'APPROUVÉ AUTOMATIQUEMENT'}
 Score      : ${params.score !== undefined ? `${params.score}/100` : 'N/A'}
 ${params.reasons && params.reasons.length > 0 ? `Motifs / Alertes :\n- ${params.reasons.join('\n- ')}` : ''}
-${params.geminiSummary ? `Synthèse IA : ${params.geminiSummary}` : ''}
+${params.aiSummary ? `Synthèse IA : ${params.aiSummary}` : ''}
 ━━━━━━━━━━━━━━━━━━━━━━━━
 
 👉 Accédez directement au dossier KYC dans votre panneau d'administration :

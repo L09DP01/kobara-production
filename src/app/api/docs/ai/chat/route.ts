@@ -1,3 +1,4 @@
+import { generateText, openAIKey, openAIModel } from '@/lib/server/openai';
 import { headers } from 'next/headers';
 import { getRuntimeEnvironmentValue } from '@/lib/server/runtime-env';
 import { DOC_SLUGS, getDocContent } from '@/content/docs/generated';
@@ -45,9 +46,9 @@ export async function POST(req: Request) {
       (page != null && (typeof page !== 'string' || page.length > 120))) {
       return Response.json({ error: 'Conversation invalide.' }, { status: 400 });
     }
-    const apiKey = getRuntimeEnvironmentValue('GEMINI_API_KEY') || getRuntimeEnvironmentValue('GOOGLE_GENERATIVE_AI_API_KEY');
+    const apiKey = openAIKey();
     if (!apiKey) {
-      console.error('Docs AI: Gemini API key is not configured');
+      console.error('Docs AI: OpenAI API key is not configured');
       return Response.json({ error: "L'assistant n'est pas configuré pour le moment." }, { status: 503 });
     }
 
@@ -77,29 +78,14 @@ ${DOCS_CONTEXT}
 ${OPENAPI_CONTEXT}
 `;
 
-    const model = getRuntimeEnvironmentValue('DOCS_AI_MODEL') || 'gemini-4-carbon';
+    const model = openAIModel('DOCS_AI_MODEL', 'gpt-6.1-terra');
     if (!/^[a-zA-Z0-9._-]+$/.test(model)) {
       return Response.json({ error: 'Configuration du modèle invalide.' }, { status: 503 });
     }
     const conversation = messages.filter(m => m.content.trim()).slice(-20);
-    const result = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: JSON.stringify(conversation) }] }],
-      }),
-      signal: AbortSignal.timeout(45000),
-      cache: 'no-store',
-    });
-    if (!result.ok) {
-      console.error('Docs AI: Gemini request failed', { status: result.status });
-      return Response.json({ error: "L'assistant est temporairement indisponible. Réessayez plus tard." }, { status: 503 });
-    }
-    const data = await result.json() as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
-    const answer = data.candidates?.[0]?.content?.parts?.filter(part => !part.thought).map(part => part.text || '').join('');
+    const { text: answer } = await generateText({ model, system: systemPrompt, prompt: JSON.stringify(conversation), abortSignal: AbortSignal.timeout(45000) });
     if (!answer?.trim()) {
-      console.error('Docs AI: Gemini returned no answer');
+      console.error('Docs AI: OpenAI returned no answer');
       return Response.json({ error: "Aucune réponse disponible. Reformulez votre question." }, { status: 502 });
     }
     return new Response(answer, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });

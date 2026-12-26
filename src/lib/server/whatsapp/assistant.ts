@@ -1,7 +1,6 @@
 import 'server-only';
 
-import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { generateText, type CoreMessage } from 'ai';
+import { generateText, openAIKey, openAIModel } from '@/lib/server/openai';
 import { createAdminClient } from '@/utils/supabase/admin';
 import { formatKnowledgeContext, searchKobaraKnowledge, searchVerifiedKobaraKnowledge, type KnowledgeReference } from './knowledge';
 import { containsPotentialSecret, isSupportRelated, redactSecrets } from './security';
@@ -83,7 +82,7 @@ export async function answerWhatsAppSupport(input: AssistantInput): Promise<Assi
     };
   }
 
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  const apiKey = openAIKey();
   if (!apiKey) {
     return {
       answer: "Le service de réponse est momentanément indisponible. Souhaitez-vous que je transmette votre demande à l’équipe technique ?",
@@ -93,8 +92,8 @@ export async function answerWhatsAppSupport(input: AssistantInput): Promise<Assi
     };
   }
 
-  const modelName = (input.channel === 'telegram' ? process.env.TELEGRAM_AI_MODEL : undefined) || (supportChannel ? process.env.SUPPORT_AI_MODEL : undefined) || process.env.WHATSAPP_AI_MODEL || 'gemini-2.5-flash';
-  const google = createGoogleGenerativeAI({ apiKey });
+  const modelName = openAIModel(input.channel === 'telegram' ? 'TELEGRAM_AI_MODEL' : supportChannel ? 'SUPPORT_AI_MODEL' : 'WHATSAPP_AI_MODEL');
+
   const history = input.history.slice(-10).map((message) => `${message.sender_type}: ${redactSecrets(message.body || '')}`).join('\n');
   const system = `Tu es l'assistante automatisée de support Kobara sur ${input.channel === 'telegram' ? 'Telegram' : supportChannel ? 'le centre de support' : 'WhatsApp'}. Ton ton est naturel, poli, calme et bienveillant. Ne prétends jamais être humaine ; si on te demande, indique honnêtement ton rôle automatisé, sans le répéter inutilement.
 
@@ -130,7 +129,7 @@ ${input.memorySummary || 'Aucune mémoire enregistrée.'}
 CONTEXTE COMPTE VÉRIFIÉ ET JOURNAUX SANITISÉS:
 ${input.accountContext || 'Identité du compte non vérifiée; ne révèle aucune information de compte.'}`;
 
-  const userContent: CoreMessage['content'] = input.image
+  const userContent: NonNullable<Parameters<typeof generateText>[0]['messages']>[number]['content'] = input.image
     ? [
         { type: 'text', text: `Historique récent:\n${history}\n\nQuestion actuelle: ${redactSecrets(input.question || 'Analyse cette capture pour résoudre le problème Kobara.')}` },
         { type: 'image', image: input.image.bytes, mimeType: input.image.mimeType },
@@ -139,10 +138,10 @@ ${input.accountContext || 'Identité du compte non vérifiée; ne révèle aucun
 
   try {
     const { text, finishReason } = await generateText({
-      model: google(modelName),
+      model: modelName,
       system,
       messages: [{ role: 'user', content: userContent }],
-      temperature: 0.15,
+
       maxTokens: 4096,
       abortSignal: AbortSignal.timeout(20_000),
     });

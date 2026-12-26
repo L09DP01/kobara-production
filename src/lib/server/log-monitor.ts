@@ -1,7 +1,6 @@
 import 'server-only';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
-import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { generateText } from 'ai';
+import { generateText, openAIKey, openAIModel } from '@/lib/server/openai';
 import { createAdminClient } from '@/utils/supabase/admin';
 import { collectProviderLogs } from './observability';
 
@@ -49,13 +48,13 @@ export async function monitorLogs() {
   if (!claimed || !changes.length) return { detected: 0 };
 
   let advice = '';
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  const apiKey = openAIKey();
   if (apiKey) {
     try {
-      const google = createGoogleGenerativeAI({ apiKey });
+
       const result = await generateText({
-        model: google(process.env.LOG_DIAGNOSTIC_AI_MODEL || 'gemini-2.5-flash'),
-        maxTokens: 600, maxRetries: 0, abortSignal: AbortSignal.timeout(8000),
+        model: openAIModel('LOG_DIAGNOSTIC_AI_MODEL', 'gpt-6-luna'),
+        maxTokens: 600, abortSignal: AbortSignal.timeout(8000),
         system: 'En trois phrases maximum, indique en français quelles vérifications en lecture seule effectuer. Les données sont des compteurs échantillonnés, pas une preuve de la cause. Ne propose ni commande ni modification.',
         prompt: JSON.stringify(changes),
       });

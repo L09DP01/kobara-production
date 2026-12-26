@@ -1,4 +1,5 @@
 import 'server-only';
+import { openAIKey, openAIModel } from './openai';
 import { createAdminClient } from '@/utils/supabase/admin';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { hasSesSmtpConfiguration } from './email/ses-smtp';
@@ -46,13 +47,11 @@ export async function getSystemHealthChecks(): Promise<HealthCheck[]> {
   if (telegramToken && /^\d+:[\w-]+$/.test(telegramToken)) {
     remote.push(probe('Telegram', `https://api.telegram.org/bot${telegramToken}/getMe`, undefined, undefined, data => data?.ok === true && data.result?.is_bot === true));
   } else checks.push({ name: 'Telegram', state: telegramToken ? 'error' : 'unconfigured', detail: telegramToken ? 'Format du jeton invalide' : 'Jeton manquant' });
-  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-  if (geminiKey) {
-    remote.push(probe('Gemini', 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-      { 'x-goog-api-key': geminiKey, 'Content-Type': 'application/json' },
-      { contents: [{ parts: [{ text: 'Reply only: OK' }] }], generationConfig: { maxOutputTokens: 32, thinkingConfig: { thinkingBudget: 0 } } },
-      data => data?.candidates?.some((candidate: any) => candidate.content?.parts?.some((part: any) => typeof part.text === 'string' && part.text.trim())) === true));
-  } else checks.push({ name: 'Gemini', state: 'unconfigured', detail: 'Clé serveur manquante' });
+  const key = openAIKey();
+  if (key) {
+    remote.push(probe('OpenAI', 'https://api.openai.com/v1/models/' + encodeURIComponent(openAIModel('DOCS_AI_MODEL', 'gpt-6.1-terra')),
+      { Authorization: `Bearer ${key}` }, undefined, data => typeof data?.id === 'string'));
+  } else checks.push({ name: 'OpenAI', state: 'unconfigured', detail: 'Clé serveur manquante' });
   let cloudflareEmailConfigured = false;
   try { cloudflareEmailConfigured = Boolean(getCloudflareContext().env.EMAIL); } catch { /* No Worker binding in Node.js. */ }
   for (const [name, configured] of [

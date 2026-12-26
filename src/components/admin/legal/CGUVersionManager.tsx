@@ -75,7 +75,7 @@ export function CGUVersionManager() {
                 </span>
               </div>
               {(doc.analysis_status === 'pending' || doc.analysis_status === 'failed') && (
-                <button onClick={() => handleAnalyze(doc.id)} disabled={loading} className="p-2 bg-blue-500/10 text-blue-400 rounded hover:bg-blue-500/20 transition-colors" title="Lancer l'analyse IA (Gemini)">
+                <button onClick={() => handleAnalyze(doc.id)} disabled={loading} className="p-2 bg-blue-500/10 text-blue-400 rounded hover:bg-blue-500/20 transition-colors" title="Lancer l'analyse IA (OpenAI)">
                   <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                 </button>
               )}

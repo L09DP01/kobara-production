@@ -1,5 +1,4 @@
-import { generateText } from 'ai'
-import { google } from '@ai-sdk/google'
+import { generateText, openAIModel } from '@/lib/server/openai';
 import { z } from 'zod'
 import { CGUAnalysisRule } from '@/types/risk'
 
@@ -60,11 +59,11 @@ Ne retourne aucun texte d'introduction, aucune balise markdown. Uniquement le JS
 
   try {
     const { text } = await generateText({
-      model: google(process.env.CGU_ANALYSIS_MODEL || 'gemini-2.5-pro'),
+      model: openAIModel('CGU_ANALYSIS_MODEL', 'gpt-6.1-terra'),
       prompt: prompt,
     })
 
-    // Clean markdown blocks if Gemini still added them
+    // Clean markdown blocks if OpenAI still added them
     const cleanJson = text.replace(/```json/g, '').replace(/```/g, '').trim()
     const parsed = JSON.parse(cleanJson)
     
@@ -75,7 +74,7 @@ Ne retourne aucun texte d'introduction, aucune balise markdown. Uniquement le JS
 
     return parsed.rules as CGUAnalysisRule[]
   } catch (error) {
-    console.error("Error analyzing CGU with Gemini:", error)
+    console.error("Error analyzing CGU with OpenAI:", error)
     throw new Error("Échec de l'analyse IA des CGU")
   }
 }

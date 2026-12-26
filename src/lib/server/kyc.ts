@@ -1,3 +1,5 @@
+import { documentReviewEnabled } from './openai';
+import { reviewKycDocuments } from './kyc/document-review';
 import { createAdminClient } from "@/utils/supabase/admin";
 import { activateFreePlanAfterKyc } from "./plans";
 
@@ -55,63 +57,20 @@ export async function calculateKycRiskScore(merchantId: string) {
     rejectionReason = "Selfie manquant";
   }
 
-  let livenessScore = 0;
-  let faceMatchScore = 0;
-  let automatedVerificationAvailable = false;
+  const livenessScore: number = 0;
+  const faceMatchScore: number = 0;
+  const automatedVerificationAvailable: boolean = false;
 
-  // Integrate Gemini AI for robust checking if key exists
-  const geminiKey = process.env.GEMINI_API_KEY;
-  if (geminiKey && profile.document_front_url && profile.selfie_url) {
+  // Document quality assistance is not biometric or identity verification.
+  rejectionReason ??= "Vérification manuelle requise";
+  let aiSummary: string | undefined;
+  if (documentReviewEnabled() && profile.document_front_url) {
     try {
-      // In a real scenario, we'd fetch the images from Supabase storage using signedUrls
-      // and send base64 to Gemini. For this implementation, since it's a server action,
-      // we would need to download the file buffer first.
-      
-      const { data: frontData } = await supabase.storage.from('kyc_documents').download(profile.document_front_url);
-      const { data: selfieData } = await supabase.storage.from('kyc_documents').download(profile.selfie_url);
-
-      if (frontData && selfieData) {
-        const frontBase64 = Buffer.from(await frontData.arrayBuffer()).toString('base64');
-        const selfieBase64 = Buffer.from(await selfieData.arrayBuffer()).toString('base64');
-
-        const geminiPayload = {
-          contents: [{
-            parts: [
-              { text: "Tu es un expert intraitable en vérification KYC et en sécurité. Je te fournis une pièce d'identité (première image) et un selfie (deuxième image). Ta mission est stricte :\n1. Vérifie que la pièce d'identité est bien nette, lisible, authentique, et sans reflet bloquant.\n2. Vérifie que le selfie est net, que la personne est vivante (liveness) et qu'il ne s'agit pas d'une photo d'une photo ou d'un écran.\n3. Compare méticuleusement les visages des deux photos. Ils doivent correspondre parfaitement.\nSi l'image est floue, mal cadrée, s'il y a un doute sur l'authenticité ou si les visages ne correspondent pas, tu DOIS mettre `isValidDocument: false` et fournir une `reason` claire expliquant pourquoi.\nRéponds uniquement en JSON strict avec ce format : { \"faceMatchScore\": <0-100>, \"livenessScore\": <0-100>, \"isValidDocument\": <true/false>, \"extractedName\": \"<nom sur la carte>\", \"reason\": \"<explication du refus ou de la réussite>\" }" },
-              { inline_data: { mime_type: "image/jpeg", data: frontBase64 } },
-              { inline_data: { mime_type: "image/jpeg", data: selfieBase64 } }
-            ]
-          }]
-        };
-
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(geminiPayload)
-        });
-
-        const json = await response.json();
-        if (json.candidates && json.candidates[0].content.parts[0].text) {
-          let text = json.candidates[0].content.parts[0].text;
-          text = text.replace(/```json/g, '').replace(/```/g, '').trim();
-          const aiResult = JSON.parse(text);
-          
-          livenessScore = aiResult.livenessScore || 0;
-          faceMatchScore = aiResult.faceMatchScore || 0;
-          automatedVerificationAvailable = true;
-
-          if (!aiResult.isValidDocument) {
-             riskScore -= 30;
-             rejectionReason = "Document invalide ou illisible (Détecté par IA)";
-          }
-        }
-      }
-    } catch (e) {
-      console.error("Gemini AI check failed:", e);
-      rejectionReason = "Vérification automatisée indisponible : revue manuelle requise";
+      const { data: front } = await supabase.storage.from('kyc_documents').download(profile.document_front_url);
+      if (front) aiSummary = (await reviewKycDocuments([front]))?.admin_summary;
+    } catch {
+      console.warn('OpenAI document review unavailable');
     }
-  } else {
-    rejectionReason = "Vérification automatisée non configurée : revue manuelle requise";
   }
 
   if (!automatedVerificationAvailable || livenessScore < 75) riskScore -= 20;
@@ -162,6 +121,7 @@ export async function calculateKycRiskScore(merchantId: string) {
       status: newStatus,
       score: riskScore,
       reasons: rejectionReason ? [rejectionReason] : undefined,
+      aiSummary,
     });
   } catch (notifErr) {
     console.error("Failed to notify admin for KYC submission:", notifErr);
