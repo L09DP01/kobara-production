@@ -1,2 +1,5 @@
 # Local Cloudflare preview only. Never commit .dev.vars.
 NEXTJS_ENV=development
+
+# Local test project key only (never commit an actual key).
+OPENAI_API_KEY=

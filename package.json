@@ -11,6 +11,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
+    "test:openai": "node --experimental-strip-types --test tests/openai-migration.test.mjs tests/openai-route.test.mjs",
     "test:subscriptions": "node --experimental-strip-types --test tests/subscription-entitlement.test.js",
     "test:payment-routing": "node --experimental-strip-types --test tests/payment-routing.test.js",
     "test:payment-settlement": "node --experimental-strip-types --test tests/payment-settlement.test.js",
@@ -30,7 +31,6 @@
     "cf:typegen": "wrangler types --env-interface CloudflareEnv --strict-vars false cloudflare-env.d.ts"
   },
   "dependencies": {
-    "@ai-sdk/google": "^0.0.52",
     "@ai-sdk/react": "^3.0.193",
     "@asteasolutions/zod-to-openapi": "^8.5.0",
     "@base-ui/react": "^1.4.1",
@@ -55,7 +55,6 @@
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.38.0",
     "@vercel/analytics": "^2.0.1",
-    "ai": "^3.4.15",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

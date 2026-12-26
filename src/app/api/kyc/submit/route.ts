@@ -3,6 +3,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { auth } from "@/auth";
 import { cookies } from 'next/headers';
 import { resolveMerchantContext, MERCHANT_CONTEXT_COOKIE } from '@/lib/server/merchant-context';
+import { reviewKycDocument } from "@/lib/server/kyc/openai-document-review";
 import { decideKycStatus, KycSignals } from "@/lib/server/kyc/decision-engine";
 import { activateFreePlanAfterKyc } from "@/lib/server/plans";
 import { createNotification } from "@/lib/server/notifications";
@@ -43,71 +44,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Profil KYC incomplet" }, { status: 400 });
     }
 
-    // Prepare signals for Decision Engine
-    let geminiReview = {};
-    const geminiKey = process.env.GEMINI_API_KEY;
-    
-    // Check missing docs
-    const missingDocs = !profile.document_front_url || !profile.selfie_url || (!profile.document_back_url && profile.document_type === 'national_id');
-
-    if (!missingDocs && geminiKey) {
-      // Fetch files to send to Gemini for review
-      try {
-        const { data: frontData } = await supabase.storage.from('kyc_documents').download(profile.document_front_url);
-        const { data: selfieData } = await supabase.storage.from('kyc_documents').download(profile.selfie_url);
-        
-        let backData = null;
-        if (profile.document_back_url) {
-          const { data: bData } = await supabase.storage.from('kyc_documents').download(profile.document_back_url);
-          backData = bData;
-        }
-
-        if (frontData && selfieData) {
-          const frontBase64 = Buffer.from(await frontData.arrayBuffer()).toString('base64');
-          const selfieBase64 = Buffer.from(await selfieData.arrayBuffer()).toString('base64');
-          
-          const parts = [
-            { text: `Tu es un assistant d’analyse KYC pour Kobara.
-Tu dois absolument REJETER si les images fournies ne sont pas de vrais documents d'identité ou ne contiennent pas de visage humain clair pour le selfie.
-Si tu détectes une photo d'objet aléatoire, de paysage, ou quoi que ce soit d'autre qu'un document officiel et un selfie, ton 'recommended_status' DOIT être 'rejected'.
-Si les documents sont valides mais que la qualité est moyenne ou qu'il y a un doute, retourne 'in_review'.
-Si tout est parfait, retourne 'approved'.
-Retourne uniquement :
-{
-  "risk_level": "low|medium|high|critical",
-  "recommended_status": "approved|in_review|rejected",
-  "confidence": 0.0,
-  "observations": [],
-  "inconsistencies": [],
-  "missing_checks": [],
-  "admin_summary": "",
-  "suggested_next_steps": []
-}` },
-            { inline_data: { mime_type: "image/jpeg", data: frontBase64 } },
-            { inline_data: { mime_type: "image/jpeg", data: selfieBase64 } }
-          ];
-
-          if (backData) {
-            const backBase64 = Buffer.from(await backData.arrayBuffer()).toString('base64');
-            parts.push({ inline_data: { mime_type: "image/jpeg", data: backBase64 } });
-          }
-
-          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts }] })
-          });
-
-          const json = await response.json();
-          if (json.candidates && json.candidates[0].content.parts[0].text) {
-            let text = json.candidates[0].content.parts[0].text.replace(/```json/g, '').replace(/```/g, '').trim();
-            geminiReview = JSON.parse(text);
-          }
-        }
-      } catch (err) {
-        console.error("Gemini Assistant Error:", err);
-      }
+    if (!['pending', 'in_review', 'rejected'].includes(profile.status)) {
+      return NextResponse.json({ error: 'Ce dossier est déjà traité ou suspendu. Contactez le support.' }, { status: 409 });
     }
+
+    // Keep the historical DB field for compatibility with the Didit integration.
+    // The OpenAI review is advisory and never substitutes for identity verification.
+    const missingDocs = !profile.document_front_url || !profile.selfie_url || (!profile.document_back_url && profile.document_type === 'national_id');
+    const documentReview = await reviewKycDocument(async () => {
+      if (missingDocs) return [];
+      const paths = [profile.document_front_url, profile.document_back_url].filter((path): path is string => Boolean(path));
+      const results = await Promise.all(paths.map(path => supabase.storage.from('kyc_documents').download(path)));
+      if (results.some(result => !result.data || result.error)) return [];
+      return results.map(result => result.data!);
+    });
+    const aiReview = { ...profile.gemini_review, ...documentReview };
 
     // Call Decision Engine
     const signals: KycSignals = {
@@ -115,19 +66,19 @@ Retourne uniquement :
       phone_verified: !!merchant.phone,
       document_type: profile.document_type || 'unknown',
       document_required_sides_present: !missingDocs,
-      document_quality_score: 85, // Mocked for MVP, should be returned by OCR/Vision
+      document_quality_score: 0, // Unverified by a trusted identity provider
       document_expired: false,
-      ocr_score: 85,
-      name_match_score: 85,
+      ocr_score: 0,
+      name_match_score: 0,
       selfie_present: !!profile.selfie_url,
-      face_detected: true,
-      face_match_score: 85, // Gemini could provide this in real life, mocked here
+      face_detected: false,
+      face_match_score: 0, // Never infer biometric matching from an LLM
       liveness_score: profile.liveness_score || 0,
       duplicate_document: false,
       duplicate_phone: false,
       duplicate_selfie: false,
       risk_score: 0,
-      gemini_review: geminiReview
+      gemini_review: aiReview
     };
 
     const decision = decideKycStatus(signals);
@@ -135,7 +86,7 @@ Retourne uniquement :
     // Prepare update
     const updatePayload: any = {
       status: decision.status,
-      gemini_review: geminiReview,
+      gemini_review: aiReview,
       backend_decision: decision,
       risk_score: decision.score,
       rejection_reason: decision.reasons.join(' | ')
@@ -145,12 +96,14 @@ Retourne uniquement :
     else if (decision.status === 'rejected') updatePayload.rejected_at = new Date().toISOString();
 
     // 1. Update KYC Profile
-    const { error: profileUpdateError } = await supabase.from('kyc_profiles').update(updatePayload).eq('id', profile.id);
+    const { data: updatedProfile, error: profileUpdateError } = await supabase.from('kyc_profiles').update(updatePayload).eq('id', profile.id).eq('status', profile.status).select('id').maybeSingle();
     
     if (profileUpdateError) {
       console.error("KYC Profile Update Error:", profileUpdateError);
       throw new Error("Failed to update KYC profile: " + profileUpdateError.message);
     }
+
+    if (!updatedProfile) return NextResponse.json({ error: 'Le statut KYC a changé. Actualisez votre dossier.' }, { status: 409 });
 
     // 2. Update Merchant Status
     await supabase.from('merchants').update({
@@ -185,7 +138,7 @@ Retourne uniquement :
         status: decision.status as 'approved' | 'in_review',
         score: decision.score,
         reasons: decision.reasons,
-        geminiSummary: (geminiReview as any)?.admin_summary,
+        geminiSummary: documentReview.admin_summary,
       });
     } catch (adminMailErr) {
       console.error("Failed to send admin KYC notification:", adminMailErr);

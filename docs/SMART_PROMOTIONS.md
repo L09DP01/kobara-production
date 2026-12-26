@@ -20,7 +20,7 @@ Every email has a signed unsubscribe link. Opening the link only shows confirmat
 
 ## Rollout
 
-Apply `20261015152938_smart_promotions.sql` after `20261015150245_merchant_activation_email_cycle.sql`. Deploy code with the existing Gemini and Resend credentials. Configure a stable server-only `PROMOTION_UNSUBSCRIBE_SECRET` of at least thirty-two characters, or an existing stable AUTH_SECRET/NEXTAUTH_SECRET. Changing it invalidates existing unsubscribe links; prefer a dedicated stable secret.
+Apply `20261015152938_smart_promotions.sql` after `20261015150245_merchant_activation_email_cycle.sql`. Deploy code with the existing OpenAI and Resend credentials. Configure a stable server-only `PROMOTION_UNSUBSCRIBE_SECRET` of at least thirty-two characters, or an existing stable AUTH_SECRET/NEXTAUTH_SECRET. Changing it invalidates existing unsubscribe links; prefer a dedicated stable secret.
 
 The Cloudflare Worker scheduler also dispatches `/api/cron/smart-promotions` hourly, using the existing production `CRON_SECRET`. It only processes approved campaigns and never generates or approves one. GitHub automatic scheduling is disabled. `SMART_PROMOTIONS_ENABLED=false` pauses sending. Migration and deployment are separate from local implementation.
 
