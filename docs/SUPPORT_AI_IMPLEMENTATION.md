@@ -28,9 +28,9 @@ ticket restent pour le support humain ; ce n'est pas un chatbot autonome continu
 
 1. Confirmer le projet Supabase de production.
 2. Appliquer 20261013230214_support_assistant_first_reply.sql avant le code.
-3. Configurer GEMINI_API_KEY ou GOOGLE_GENERATIVE_AI_API_KEY dans l'environnement
+3. Configurer OPENAI_API_KEY dans l'environnement
    serveur, sans jamais partager la valeur dans une conversation ou dans Git.
-4. SUPPORT_AI_ENABLED=true ; SUPPORT_AI_MODEL=gemini-2.5-flash ;
+4. SUPPORT_AI_ENABLED=true ; SUPPORT_AI_MODEL=gpt-6-luna ;
    SUPPORT_AI_ALERT_EMAIL doit etre une adresse de l'equipe.
 5. Verifier la configuration Resend et une reception/reponse complete.
 
