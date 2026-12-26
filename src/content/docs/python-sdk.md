@@ -48,6 +48,23 @@ Sans `idempotency_key`, le SDK génère une UUID. Fournissez une clé stable pou
 
 `kobara` ouvre le checkout unifié. `moncash`, `natcash` et `paypal` utilisent l'URL de redirection retournée. Pour `card` ou `carte`, créez une session et ouvrez la [modale carte Kobara via le SDK navigateur](/docs/direct-card). Les moyens internationaux nécessitent un compte USD actif et le moyen disponible. Ne transmettez pas les données sensibles dans le payload SDK.
 
+## Vérifier un paiement et créer une session
+
+Pour vérifier un paiement et ouvrir une modale carte, utilisez les [routes publiques documentées](/docs/direct-card). Les méthodes `payments.get(payment_id)` et `payments.create_session(payload)` sont disponibles dans la branche source mise à jour du [SDK Python](https://github.com/L09DP01/Kobara-python). Vérifiez que votre version installée les expose ; sinon utilisez l'API REST.
+
+```python
+from kobara import KobaraAPIError
+
+try:
+    result = client.payments.get(payment["data"]["id"])
+    print(result["data"]["status"])  # Exemple : pending
+except KobaraAPIError as error:
+    print(error.status_code, error.code)
+    # Vérifier le paiement avant de relancer une opération.
+```
+
+Les champs code et payment_id sont disponibles dans la version source mise à jour. Consultez [Erreurs](/docs/errors).
+
 ## Créer un retrait
 
 ```python

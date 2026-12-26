@@ -1,4 +1,4 @@
-# AI Integration
+# Intégrer Kobara avec un assistant IA
 
 La section **AI Integration** permet aux développeurs d’utiliser des assistants IA comme :
 
@@ -15,7 +15,7 @@ afin d’intégrer Kobara automatiquement dans leur application en respectant :
 * les bonnes pratiques sécurité ;
 * l’architecture backend/frontend ;
 * la gestion des webhooks ;
-* la logique MonCash ;
+* le parcours du moyen de paiement choisi ;
 * la gestion des paiements Kobara.
 
 ---
@@ -149,7 +149,7 @@ npm install kobara-js
 Node.js / Express / NestJS
 
 \`\`\`bash
-npm install @kobara/node
+npm install kobara
 \`\`\`
 
 Python / FastAPI / Django
@@ -174,12 +174,16 @@ Implement:
 
 * Authentication
 * Payments
-* Payment Links
+* Hosted checkout (payment links are managed in the merchant dashboard)
 * Webhooks
 * Withdrawals
 * Error Handling
 
 Follow the official Kobara documentation.
+
+For provider moncash, natcash or paypal, use the returned payment URL. For provider kobara, use the unified hosted checkout. For provider card or carte, create the payment and a checkout session server-side and use https://kobara.app/v1/kobara.js to open the Kobara modal on the merchant website. Never treat the server API call alone as opening a modal. Check the installed SDK version before calling any SDK method. Use REST for a documented operation not exposed by that version.
+
+Provide illustrative HTTP responses and public error codes, including safe retry instructions. Do not invent errors or expose private payment processing details. Verify the payment amount, currency, environment, order association and authoritative status before fulfilling an order. Do not make real charges during integration tests.
 
 ---
 

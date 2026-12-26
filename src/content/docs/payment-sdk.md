@@ -10,6 +10,14 @@ Dans **Paramètres > Moyens de paiement > Configuration carte**, déclarez votre
 
 Les domaines du widget ne se configurent pas dans un autre formulaire : ils proviennent de cette demande carte.
 
+## Choisir votre intégration
+
+- [Formulaire carte intégré](/docs/direct-card) : exemple serveur complet pour créer le paiement et la session.
+- [Bouton personnalisé](/docs/custom-payment-button) : ouvrez la modale depuis votre propre interface.
+- [Checkout hébergé](/docs/hosted-checkout) : utilisez une redirection si vous préférez laisser Kobara afficher toute la page de paiement.
+
+Si votre site utilise déjà `kobara-checkout.js`, ce widget de compatibilité redirige vers le checkout au lieu d'ouvrir une modale. Pour une nouvelle intégration, préférez le SDK navigateur décrit ici. Les intégrations existantes ne nécessitent pas de migration immédiate.
+
 ## Session serveur
 
 Le marchand utilise sa clé secrète Kobara côté serveur et l’origine HTTPS approuvée de sa boutique.
@@ -28,6 +36,14 @@ Le marchand utilise sa clé secrète Kobara côté serveur et l’origine HTTPS 
 Envoyez ce corps depuis votre serveur, avec `Authorization: Bearer VOTRE_CLE_SECRETE` et `Content-Type: application/json`. Le paiement doit appartenir au marchand et à l’environnement de la clé. Demandez uniquement des moyens activés et autorisés. `widget_id` est optionnel et doit appartenir au même marchand et au même environnement.
 
 La réponse contient `data.id`, `data.client_token`, `data.payment_id` et `data.expires_at`. Retournez uniquement les données nécessaires au navigateur de la commande authentifiée. Le jeton est un secret temporaire : ne l’insérez pas dans les logs, les paramètres d’URL, les outils d’analyse ou le stockage persistant du navigateur. Répéter la même association retourne la même session ; changer sa configuration retourne `SESSION_CONFLICT`. Utilisez l’idempotence de l’API de paiement pour éviter de créer deux paiements en amont.
+
+Exemple de réponse HTTP 200 (valeurs illustratives) :
+
+```json
+{"data":{"id":"10000000-0000-4000-8000-000000000002","client_token":"JETON_TEMPORAIRE_DE_SESSION","payment_id":"10000000-0000-4000-8000-000000000001","expires_at":"2027-01-01T12:10:00Z"}}
+```
+
+Avec HTTP 403 et `{"error":"ORIGIN_NOT_AUTHORIZED"}`, vérifiez l'origine approuvée de votre boutique. Avec HTTP 409 et `{"error":"PAYMENT_NOT_AVAILABLE"}`, relisez le paiement existant avant de créer une nouvelle tentative. Consultez [les erreurs](/docs/errors).
 
 ## Charger le SDK
 

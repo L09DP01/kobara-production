@@ -50,6 +50,17 @@ Les valeurs acceptées sont `kobara`, `moncash`, `moncash_web`, `moncash_ussd`, 
 
 `kobara` ouvre le checkout unifié. `moncash`, `natcash` et `paypal` utilisent l'URL de redirection retournée. Pour `card` ou `carte`, créez une session et ouvrez la [modale carte Kobara via le SDK navigateur](/docs/direct-card) sans recharger votre site. Les moyens internationaux dépendent de leur disponibilité et d'un compte USD actif.
 
+## Vérifier un paiement et créer une session
+
+Pour la lecture d'un paiement et l'ouverture de la modale, suivez les [exemples serveur REST et SDK navigateur](/docs/direct-card). La branche source du SDK JavaScript ajoute `payments.get(paymentId)` et `payments.createSession(payload)` ; utilisez-les uniquement si votre version installée les expose. Consultez [le dépôt SDK](https://github.com/L09DP01/kobara-js) pour les versions disponibles.
+
+```ts
+const result = await kobara.payments.get(payment.data.id);
+console.log(result.data.status); // Exemple : pending
+```
+
+Les versions contenant cette mise à jour exposent aussi `KobaraAPIError` avec `statusCode`, `code` et, le cas échéant, `paymentId`. En cas de HTTP 503, vérifiez cet identifiant avant toute reprise. Voir [Erreurs](/docs/errors).
+
 ## Créer un retrait
 
 ```ts

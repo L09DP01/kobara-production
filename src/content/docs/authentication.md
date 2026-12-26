@@ -2,6 +2,8 @@
 
 Les routes publiques Production utilisent une Secret API Key Live transmise comme Bearer Token. Cette clé donne accès à des opérations financières et doit rester exclusivement sur votre serveur.
 
+Créez ou révoquez vos clés dans **Dashboard > Clés API**. Consultez la [gestion et rotation des clés](/docs/api-keys) pour les permissions et les environnements.
+
 ## Base URL Production
 
 ```txt

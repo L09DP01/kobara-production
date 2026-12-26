@@ -27,25 +27,6 @@ Chaque paiement possède un identifiant et une référence permettant de consult
 | `kobara` | [Checkout hébergé unifié](/docs/hosted-checkout) : redirection vers `data.checkout_url` pour choisir un moyen disponible. |
 - [Disponibilité des méthodes](/docs/payment-availability) et [contrat OpenAPI](https://docs.kobara.app/openapi.json).
 
-## Widget historique de redirection
-
-Créez le paiement depuis votre serveur avec `provider: "carte"` et une clé d’idempotence par commande. Retournez au navigateur uniquement `data.id`, `data.checkout_url`, `data.available_methods`, `data.amount`, `data.currency` et `data.estimated_amount_usd`. N’envoyez aucune clé secrète au navigateur.
-
-```html
-<div id="kobara-methodes"></div>
-<script src="https://kobara.app/kobara-checkout.js"></script>
-<script>
-  // Appelez cette fonction avec les données reçues de votre serveur.
-  function afficherPaiement(data) {
-    window.KobaraCheckout.mount("#kobara-methodes", data);
-  }
-</script>
-```
-
-Ce script historique redirige vers le checkout Kobara ; il ne monte pas la modale sur le site du marchand. Apple Pay et Google Pay sont regroupés sous Carte bancaire et détectés dans le checkout. Le client confirme le montant final dans le formulaire de paiement.
-
-Le widget ne collecte pas les numéros de carte. Pour une commande déjà créée, réutilisez la session tant qu’elle reste valide. Attendez le [webhook signé](https://docs.kobara.app/docs/webhooks) avant de livrer la commande.
-
 ## Intégrer un paiement par carte
 
 Activez **Carte bancaire** dans les moyens de paiement du dashboard et terminez la configuration du compte USD si elle est requise. Vérifiez que la clé API et les moyens activés correspondent à l'environnement test ou live. Configurez un endpoint webhook et conservez son secret côté serveur.
@@ -187,6 +168,8 @@ Informations du client (`name`, `email`, `phone`).
 ### `metadata` *(object, optionnel)*
 Objet JSON libre permettant de stocker vos identifiants internes et références de commande.
 
+Voir [les métadonnées de paiement](/docs/metadata). Ne transmettez aucune donnée sensible.
+
 ### `success_url` *(string, optionnel)*
 URL de redirection vers votre site après paiement réussi.
 
@@ -198,6 +181,8 @@ URL de redirection vers votre site si le client annule le paiement.
 ## Réponse API
 
 ### Réponse 200 OK
+
+Exemple illustratif de création `provider: "kobara"`. Le paiement reste `pending` : aucune livraison ne doit être déclenchée à cette étape.
 
 ```json
 {
@@ -211,6 +196,9 @@ URL de redirection vers votre site si le client annule le paiement.
     "status": "pending",
     "environment": "live",
     "paid_at": null,
+    "provider": "kobara",
+    "currency": "HTG",
+    "available_methods": ["moncash", "natcash"],
     "checkout_url": "https://pay.kobara.app/checkout/4dd6a06c-cf68-42cf-91b5-2f3e92f5b861",
     "url": "https://pay.kobara.app/checkout/4dd6a06c-cf68-42cf-91b5-2f3e92f5b861",
     "payment_url": "https://pay.kobara.app/checkout/4dd6a06c-cf68-42cf-91b5-2f3e92f5b861",
@@ -234,7 +222,7 @@ const response = await fetch("https://api.kobara.app/v1/payments", {
   body: JSON.stringify({
     amount: 2500,
     currency: "HTG",
-    provider: "card", // Présélectionne la carte sur le checkout hébergé
+    provider: "kobara", // Le client choisit son moyen sur le checkout hébergé
     description: "Abonnement Premium",
     customer: {
       name: "Jean Exemple",
@@ -247,6 +235,9 @@ const response = await fetch("https://api.kobara.app/v1/payments", {
 });
 
 const data = await response.json();
+if (!response.ok) {
+  throw new Error(data.code || data.error || `HTTP ${response.status}`);
+}
 console.log("URL de redirection paiement :", data.data.checkout_url);
 ```
 

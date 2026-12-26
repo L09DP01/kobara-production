@@ -10,19 +10,6 @@ import rehypeSlug from 'rehype-slug';
 import { Check, Copy, Home, LayoutDashboard, Menu, Terminal, X } from 'lucide-react';
 
 import { DocsAIAssistant } from '@/components/docs/DocsAIAssistant';
-import {PaymentBrandMarks,type PaymentBrand} from '@/components/payments/PaymentBrandMarks';
-
-function CheckoutPreview(){
-  const [method,select]=useState<PaymentBrand>('card')
-  const options={card:'Carte bancaire',apple_pay:'Apple Pay',google_pay:'Google Pay',paypal:'PayPal'}
-  return <section aria-label="Aperçu du widget" className="mb-6 grid max-w-lg gap-2">
-    {(Object.keys(options) as PaymentBrand[]).map(key=><button type="button" key={key} aria-pressed={key===method}
-      onClick={()=>select(key)} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-transparent bg-white p-3 text-sm font-semibold text-slate-900 aria-pressed:border-orange-500">
-      {options[key]}<PaymentBrandMarks method={key}/>
-    </button>)}
-    <output className="break-all text-sm text-slate-300">Aperçu : pay.kobara.app/checkout/…?method={method}</output>
-  </section>
-}
 
 export function DocsClient({
   isAuthenticated,
@@ -64,43 +51,43 @@ export function DocsClient({
   const SidebarContent = () => (
     <div className="py-6 space-y-8">
       <div className="flex flex-col gap-1">
-        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#AAB3C2]/50 px-4 mb-3">Getting Started</h3>
-        <NavItem id="quickstart" label="Quickstart" />
+        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#AAB3C2]/50 px-4 mb-3">Démarrage</h3>
+        <NavItem id="quickstart" label="Démarrage rapide" />
+        <NavItem id="authentication" label="Authentification et clés API" />
+        <NavItem id="payment-environments" label="Sandbox et production" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#AAB3C2]/50 px-4 mb-3">Intégrer les paiements</h3>
         <NavItem id="hosted-checkout" label="Checkout hébergé" />
-        <NavItem id="direct-card" label="Widget carte" />
-        <NavItem id="custom-payment-button" label="Bouton carte personnalisé" />
+        <NavItem id="payment-sdk" label="SDK navigateur et modale carte" />
+        {['direct-card','custom-payment-button'].includes(currentSlug) && <NavItem id={currentSlug} label={currentSlug==='direct-card'?'Intégration carte':'Bouton personnalisé'} isSubItem />}
         <NavItem id="payment-availability" label="Disponibilité et portefeuilles" />
         <NavItem id="moncash-api" label="API MonCash" />
         <NavItem id="natcash-api" label="API NatCash" />
         <NavItem id="paypal" label="PayPal" />
-        <NavItem id="payment-environments" label="Sandbox, production et frais" />
-        <NavItem id="api-keys" label="API Keys" />
-        <NavItem id="authentication" label="Authentication" />
       </div>
       
       <div className="flex flex-col gap-1">
-        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#AAB3C2]/50 px-4 mb-3">SDKs & Libraries</h3>
-        <NavItem id="javascript-sdk" label="JavaScript SDK" />
-        <NavItem id="payment-sdk" label="Widget et modal Kobara" />
-        <NavItem id="nodejs-sdk" label="Node.js SDK" />
-        <NavItem id="python-sdk" label="Python SDK" />
-        <NavItem id="php-sdk" label="PHP SDK" />
+        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#AAB3C2]/50 px-4 mb-3">SDK serveur</h3>
+        <NavItem id="javascript-sdk" label="JavaScript / TypeScript" />
+        <NavItem id="nodejs-sdk" label="Node.js" />
+        <NavItem id="python-sdk" label="Python" />
+        <NavItem id="php-sdk" label="PHP" />
       </div>
       
       <div className="flex flex-col gap-1">
-        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#AAB3C2]/50 px-4 mb-3">Integrations</h3>
-        <NavItem id="wordpress-plugin" label="WordPress Plugin" />
-        <NavItem id="ai-integration" label="AI Integration" />
+        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#AAB3C2]/50 px-4 mb-3">Intégrations</h3>
+        <NavItem id="wordpress-plugin" label="WordPress / WooCommerce" />
+        <NavItem id="ai-integration" label="Intégration assistée par IA" />
       </div>
 
       <div className="flex flex-col gap-1">
-        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#AAB3C2]/50 px-4 mb-3">Core API</h3>
-        <NavItem id="payments" label="Payments" />
-        <NavItem id="payment-links" label="Payment Links" />
+        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#AAB3C2]/50 px-4 mb-3">Référence API</h3>
+        <NavItem id="payments" label="Paiements et métadonnées" />
+        <NavItem id="payment-links" label="Liens de paiement" />
         <NavItem id="webhooks" label="Webhooks" />
-        <NavItem id="withdrawals" label="Withdrawals" />
-        <NavItem id="metadata" label="Metadata & Expansion" />
-        <NavItem id="errors" label="Errors" />
+        <NavItem id="withdrawals" label="Retraits" />
+        <NavItem id="errors" label="Erreurs et résolution" />
       </div>
     </div>
   );
@@ -224,7 +211,7 @@ export function DocsClient({
             rehypePlugins={[rehypeSlug]}
             components={{
               h1: ({node, ...props}: any) => <h1 className="text-4xl sm:text-5xl font-black mt-10 mb-6 tracking-tighter text-white scroll-mt-28" {...props} />,
-              h2: ({node, ...props}: any) => <><h2 className="text-2xl sm:text-3xl font-bold mt-16 mb-6 scroll-mt-28 border-b border-[#1E2A38] pb-4 text-white" {...props} />{currentSlug==='payments'&&props.id==='widget-de-paiement'&&<CheckoutPreview/>}</>,
+              h2: ({node, ...props}: any) => <h2 className="text-2xl sm:text-3xl font-bold mt-16 mb-6 scroll-mt-28 border-b border-[#1E2A38] pb-4 text-white" {...props} />,
               h3: ({node, ...props}: any) => <h3 className="text-xl font-bold mt-10 mb-4 scroll-mt-28 text-white" {...props} />,
               h4: ({node, ...props}: any) => <h4 className="text-lg font-semibold mt-8 mb-3 scroll-mt-28 text-white" {...props} />,
               p: ({node, ...props}: any) => <p className="text-[#AAB3C2] text-[16px] mb-5 leading-relaxed font-medium" {...props} />,

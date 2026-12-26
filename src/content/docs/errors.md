@@ -23,6 +23,14 @@ Lisez d’abord le statut HTTP, puis `code` s’il existe. La création historiq
 {"status":"error","error":"payment_method_not_enabled","code":"PAYMENT_METHOD_NOT_ENABLED","message":"Ce moyen de paiement n'est pas activé pour ce compte."}
 ```
 
+Exemple HTTP 503 pour une création PayPal dont l'identifiant est déjà connu :
+
+```json
+{"status":"error","code":"PAYPAL_UNAVAILABLE","error":"paypal_unavailable","message":"PayPal est temporairement indisponible.","data":{"id":"10000000-0000-4000-8000-000000000001"}}
+```
+
+Conservez cet identifiant. Vérifiez le statut par la lecture unitaire avant de décider d'une nouvelle tentative. Dans votre interface client, affichez un message simple. Ne publiez pas la réponse d'erreur brute du serveur.
+
 ## Sessions, widget et lecture unitaire
 
 | HTTP | Valeur de `error` | Cause et action | Reprise |

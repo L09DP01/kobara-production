@@ -23,6 +23,14 @@ Sauvegardez `data.id` et le montant renvoyé avec votre commande NatCash, puis o
 
 ## Confirmer la réception, même si le client ferme la page
 
+Une réponse HTTP 200 contient `data.id`, `data.status` et `data.payment_url`. Exemple de champs utiles (valeurs illustratives) :
+
+```json
+{"status":"success","data":{"id":"10000000-0000-4000-8000-000000000001","provider":"natcash","status":"pending"}}
+```
+
+Utilisez l'URL réellement retournée dans `data.payment_url`. Si le moyen est indisponible, suivez le code d'erreur et vérifiez l'état du paiement avant toute reprise. Consultez [les erreurs](/docs/errors).
+
 Validez la commande uniquement après réception de `payment.succeeded` sur votre serveur. Vérifiez le montant, la devise et l'identifiant du paiement. Pour authentifier la notification, extrayez le timestamp `t` et la signature `v1` de `Kobara-Signature`. Refusez les timestamps hors fenêtre, recalculez le HMAC-SHA256 sur `t + "." + corps HTTP brut` avec le secret de l'endpoint, et comparez le résultat hexadécimal en temps constant avant de lire le JSON. Dédupliquez les confirmations par environnement, type d'événement et identifiant du paiement (`data.id`).
 
 Après une coupure réseau, réutilisez la même clé d'idempotence avec le même JSON. Le serveur peut rejouer la réponse initiale, ou répondre `409` si l'opération n'est pas terminée ou si la requête ne correspond pas. N'envoyez pas une nouvelle clé pour contourner un état incertain.

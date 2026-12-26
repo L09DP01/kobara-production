@@ -47,6 +47,22 @@ Le second argument est l'`Idempotency-Key`. Si vous l'omettez, le SDK en génèr
 
 `kobara` laisse le client choisir sur le checkout unifié. `moncash`, `natcash` et `paypal` utilisent l'URL de redirection retournée. Pour `card` ou `carte`, créez une session et ouvrez la [modale carte Kobara via le SDK navigateur](/docs/direct-card). Carte, PayPal, Apple Pay et Google Pay exigent l'activation du compte USD. Ne transmettez pas de données de carte dans le payload SDK.
 
+## Vérifier un paiement et créer une session
+
+Pour vérifier un paiement et ouvrir une modale carte, utilisez les [routes publiques documentées](/docs/direct-card). Les méthodes `payments->get($paymentId)` et `payments->createSession($payload)` sont disponibles dans la branche source mise à jour du [SDK PHP](https://github.com/L09DP01/kobara-php-sdk). Vérifiez que votre version installée les expose ; sinon utilisez l'API REST.
+
+```php
+try {
+    $result = $kobara->payments->get($payment['data']['id']);
+    echo $result['data']['status']; // Exemple : pending
+} catch (\Kobara\Exceptions\KobaraAPIException $error) {
+    error_log((string) $error->getStatusCode());
+    // Vérifier le paiement avant de relancer une opération.
+}
+```
+
+La version source mise à jour expose aussi getApiCode() et getPaymentId(). Consultez [Erreurs](/docs/errors).
+
 ## Créer un retrait
 
 ```php
