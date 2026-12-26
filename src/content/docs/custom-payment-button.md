@@ -1,4 +1,8 @@
-# Bouton carte personnalisé
+# White Label sans widget
+
+Conservez votre checkout et vos propres boutons de paiement, sans monter le widget Kobara. Le SDK navigateur lance le parcours choisi : la modale Kobara pour les cartes et les portefeuilles éligibles, ou la redirection pour les autres moyens autorisés. Votre interface est personnalisable ; la modale sécurisée Kobara ne l'est pas.
+
+Pour afficher automatiquement les moyens de paiement, utilisez plutôt [White Label avec modale](/docs/payment-sdk).
 
 Après [création serveur de la session](/docs/direct-card), rendez ses données uniquement au navigateur autorisé. Dans ce module, `bindCardButton` reçoit cette session depuis votre application.
 

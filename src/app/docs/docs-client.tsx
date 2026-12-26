@@ -59,8 +59,9 @@ export function DocsClient({
       <div className="flex flex-col gap-1">
         <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#AAB3C2]/50 px-4 mb-3">Intégrer les paiements</h3>
         <NavItem id="hosted-checkout" label="Checkout hébergé" />
-        <NavItem id="payment-sdk" label="SDK navigateur et modale carte" />
-        {['direct-card','custom-payment-button'].includes(currentSlug) && <NavItem id={currentSlug} label={currentSlug==='direct-card'?'Intégration carte':'Bouton personnalisé'} isSubItem />}
+        <NavItem id="payment-sdk" label="White Label avec modale" />
+        <NavItem id="custom-payment-button" label="White Label sans widget" />
+        {currentSlug==='direct-card' && <NavItem id="direct-card" label="Intégration carte" isSubItem />}
         <NavItem id="payment-availability" label="Disponibilité et portefeuilles" />
         <NavItem id="moncash-api" label="API MonCash" />
         <NavItem id="natcash-api" label="API NatCash" />

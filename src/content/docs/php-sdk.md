@@ -4,8 +4,10 @@ Le SDK PHP officiel crée des paiements Kobara, demande des retraits MonCash ou 
 
 ## Installation
 
+Version disponible sur Packagist : **2.1.0**. Consultez les [versions Packagist](https://packagist.org/packages/kobara/php-sdk).
+
 ```bash
-composer require kobara/php-sdk
+composer require kobara/php-sdk:^2.1
 ```
 
 ## Initialisation
@@ -49,7 +51,7 @@ Le second argument est l'`Idempotency-Key`. Si vous l'omettez, le SDK en génèr
 
 ## Vérifier un paiement et créer une session
 
-Pour vérifier un paiement et ouvrir une modale carte, utilisez les [routes publiques documentées](/docs/direct-card). Les méthodes `payments->get($paymentId)` et `payments->createSession($payload)` sont disponibles dans la branche source mise à jour du [SDK PHP](https://github.com/L09DP01/kobara-php-sdk). Vérifiez que votre version installée les expose ; sinon utilisez l'API REST.
+À partir de la version 2.1.0, les méthodes `payments->get($paymentId)` et `payments->createSession($payload)` sont disponibles. Pour ouvrir la modale sur votre site, suivez ensuite le [guide White Label](/docs/payment-sdk).
 
 ```php
 try {
@@ -61,7 +63,7 @@ try {
 }
 ```
 
-La version source mise à jour expose aussi getApiCode() et getPaymentId(). Consultez [Erreurs](/docs/errors).
+La version 2.1.0 expose aussi `getApiCode()` et `getPaymentId()`. Consultez [Erreurs](/docs/errors).
 
 ## Créer un retrait
 

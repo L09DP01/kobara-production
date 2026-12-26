@@ -1,4 +1,6 @@
-# SDK JavaScript et widget de paiement
+# White Label avec modale Kobara
+
+Personnalisez le widget de paiement aux couleurs de votre boutique. Le client choisit son moyen sur votre site ; le widget ouvre la modale sécurisée Kobara pour les cartes et les portefeuilles éligibles. Les moyens à redirection suivent leur parcours dédié. La modale conserve toujours l'identité Kobara.
 
 Le SDK complète l’API existante. Le serveur du marchand crée d’abord un paiement avec `POST https://api.kobara.app/v1/payments`, selon le contrat de [création des paiements](/docs/payments). Les montants de cette API restent exprimés en unités principales : `1300` représente **1 300 HTG**, et non 13 HTG. Ne remplacez pas ce montant par `130000`.
 
@@ -13,7 +15,7 @@ Les domaines du widget ne se configurent pas dans un autre formulaire : ils prov
 ## Choisir votre intégration
 
 - [Formulaire carte intégré](/docs/direct-card) : exemple serveur complet pour créer le paiement et la session.
-- [Bouton personnalisé](/docs/custom-payment-button) : ouvrez la modale depuis votre propre interface.
+- [White Label sans widget](/docs/custom-payment-button) : utilisez vos propres boutons et ouvrez la modale depuis votre interface.
 - [Checkout hébergé](/docs/hosted-checkout) : utilisez une redirection si vous préférez laisser Kobara afficher toute la page de paiement.
 
 Si votre site utilise déjà `kobara-checkout.js`, ce widget de compatibilité redirige vers le checkout au lieu d'ouvrir une modale. Pour une nouvelle intégration, préférez le SDK navigateur décrit ici. Les intégrations existantes ne nécessitent pas de migration immédiate.

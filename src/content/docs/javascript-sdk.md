@@ -4,8 +4,10 @@ Le package `kobara-js` fournit un client TypeScript léger pour créer des paiem
 
 ## Installation
 
+Version disponible sur npm : **2.0.0**. Consultez les [versions npm](https://www.npmjs.com/package/kobara-js?activeTab=versions).
+
 ```bash
-npm install kobara-js
+npm install kobara-js@2.0.0
 ```
 
 ## Initialisation
@@ -52,7 +54,7 @@ Les valeurs acceptées sont `kobara`, `moncash`, `moncash_web`, `moncash_ussd`, 
 
 ## Vérifier un paiement et créer une session
 
-Pour la lecture d'un paiement et l'ouverture de la modale, suivez les [exemples serveur REST et SDK navigateur](/docs/direct-card). La branche source du SDK JavaScript ajoute `payments.get(paymentId)` et `payments.createSession(payload)` ; utilisez-les uniquement si votre version installée les expose. Consultez [le dépôt SDK](https://github.com/L09DP01/kobara-js) pour les versions disponibles.
+Pour la lecture d'un paiement et l'ouverture de la modale avec la version 2.0.0, suivez les [exemples serveur REST et SDK navigateur](/docs/direct-card). Le code source de la version 2.1.0 ajoute `payments.get(paymentId)` et `payments.createSession(payload)` ; utilisez ces méthodes uniquement dans une version qui les expose. Consultez [le dépôt SDK](https://github.com/L09DP01/kobara-js).
 
 ```ts
 const result = await kobara.payments.get(payment.data.id);

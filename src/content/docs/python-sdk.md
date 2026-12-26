@@ -4,8 +4,10 @@ Le SDK Python officiel crée des paiements Kobara, demande des retraits MonCash 
 
 ## Installation
 
+Version disponible sur PyPI : **2.0.0**. Consultez les [versions PyPI](https://pypi.org/project/kobara/#history).
+
 ```bash
-pip install kobara
+pip install kobara==2.0.0
 ```
 
 ## Initialisation
@@ -50,7 +52,7 @@ Sans `idempotency_key`, le SDK génère une UUID. Fournissez une clé stable pou
 
 ## Vérifier un paiement et créer une session
 
-Pour vérifier un paiement et ouvrir une modale carte, utilisez les [routes publiques documentées](/docs/direct-card). Les méthodes `payments.get(payment_id)` et `payments.create_session(payload)` sont disponibles dans la branche source mise à jour du [SDK Python](https://github.com/L09DP01/Kobara-python). Vérifiez que votre version installée les expose ; sinon utilisez l'API REST.
+Pour vérifier un paiement et ouvrir une modale carte avec la version 2.0.0, utilisez les [routes publiques documentées](/docs/direct-card). Les méthodes `payments.get(payment_id)` et `payments.create_session(payload)` sont disponibles dans le [code source 2.1.0](https://github.com/L09DP01/Kobara-python/tree/v2.1.0). Vérifiez que votre version installée les expose ; sinon utilisez l'API REST.
 
 ```python
 from kobara import KobaraAPIError

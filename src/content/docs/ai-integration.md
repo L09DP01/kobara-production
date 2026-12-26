@@ -143,25 +143,25 @@ Database:
 JavaScript / React / Next.js
 
 \`\`\`bash
-npm install kobara-js
+npm install kobara-js@2.0.0
 \`\`\`
 
 Node.js / Express / NestJS
 
 \`\`\`bash
-npm install kobara
+npm install kobara@2.0.0
 \`\`\`
 
 Python / FastAPI / Django
 
 \`\`\`bash
-pip install kobara
+pip install kobara==2.0.0
 \`\`\`
 
 PHP / Laravel / Symfony
 
 \`\`\`bash
-composer require kobara/php-sdk
+composer require kobara/php-sdk:^2.1
 \`\`\`
 
 Use the SDK that best matches the detected stack.

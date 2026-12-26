@@ -4,8 +4,10 @@ Le SDK Node.js officiel crée des paiements Kobara, demande des retraits MonCash
 
 ## Installation
 
+Version disponible sur npm : **2.0.0**. Consultez les [versions npm](https://www.npmjs.com/package/kobara?activeTab=versions).
+
 ```bash
-npm install kobara
+npm install kobara@2.0.0
 ```
 
 ## Initialisation
